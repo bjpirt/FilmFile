@@ -9,15 +9,15 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6"
+    "@types/node": "^26.6.11"
   },
   "dependencies": {
     "@filmfile/contracts": "workspace:*",
-    "@hono/node-server": "^2.1.5",
-    "@hono/zod-openapi": "^1.6.3",
-    "hono": "^4.13.14",
-    "sharp": "^0.35.5",
-    "swagger-ui-dist": "^5.34.1",
+    "@hono/node-server": "^2.1.11",
+    "@hono/zod-openapi": "^1.6.4",
+    "hono": "^4.13.23",
+    "sharp": "^0.35.6",
+    "swagger-ui-dist": "^5.36.0",
     "zod": "^4.6.7"
   }
 }
