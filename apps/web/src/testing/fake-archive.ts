@@ -930,13 +930,14 @@ export function fakeArchive(contents: ArchiveContents = {}) {
       });
     }
     if (versions === undefined) {
-      const refused = checkIfMatch(request, roll.id);
-      if (refused !== undefined) {
-        return refused;
-      }
       const body = await bodyOf(request, updateFrameRequest);
       if (!body.ok) {
         return body.response;
+      }
+      // Checked and changed in one go: the service does a roll's saves one at a time.
+      const refused = checkIfMatch(request, roll.id);
+      if (refused !== undefined) {
+        return refused;
       }
       // A detail left out stays as it is.
       const updated = {
@@ -1702,6 +1703,7 @@ export function fakeArchive(contents: ArchiveContents = {}) {
   }
 
   let rollsListHeld: Promise<undefined> | undefined;
+  let frameSavesHeld: Promise<undefined> | undefined;
 
   async function answer(request: Request): Promise<Response> {
     const url = new URL(request.url);
@@ -1715,6 +1717,9 @@ export function fakeArchive(contents: ArchiveContents = {}) {
         (request.method === 'POST' && url.pathname === '/api/rolls/numbering'))
     ) {
       return new Response('', { status: 500 });
+    }
+    if (request.method === 'PATCH' && url.pathname.includes('/frames/')) {
+      await frameSavesHeld;
     }
     const [, api, resource, ...rest] = url.pathname.split('/');
     if (api !== 'api') {
@@ -1806,6 +1811,15 @@ export function fakeArchive(contents: ArchiveContents = {}) {
     searches,
     sites,
     siteUpdates,
+    /** Holds every change to a frame, as a slow disk would, until the function returned is called. */
+    holdFrameSaves(): () => void {
+      const held = Promise.withResolvers<undefined>();
+      frameSavesHeld = held.promise;
+      return () => {
+        frameSavesHeld = undefined;
+        held.resolve(undefined);
+      };
+    },
     /** Holds every read of the whole list of rolls, which is slow in a big library, until the function returned is called. */
     holdRollsList(): () => void {
       const held = Promise.withResolvers<undefined>();

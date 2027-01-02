@@ -312,6 +312,29 @@ describe('hiding the frame shown', () => {
       ],
     });
 
+  test('hides a frame while one hidden from its thumbnail is still being saved', async () => {
+    const archive = fakeArchive({ rolls: [roll] });
+    openAt(`/rolls/${roll.id}`, archive);
+    const release = archive.holdFrameSaves();
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Hide frame 1' }),
+    );
+    fireEvent.click(await screen.findByRole('link', { name: 'Open frame 2' }));
+    await screen.findByRole('heading', { level: 1, name: 'Frame 2' });
+    fireEvent.keyDown(window, { key: 'h' });
+    // Both are on their way, if the second doesn't wait for the first.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    release();
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Frame 3' }),
+    ).toBeDefined();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(
+      archive.rolls[0]?.frames.filter((f) => f.hidden).map((f) => f.number),
+    ).toEqual(['2', '1']);
+  });
+
   test('the Hide frame button and the H key hide it, saved, and move on to the next frame', async () => {
     const hiding = three();
     const archive = fakeArchive({ rolls: [hiding] });

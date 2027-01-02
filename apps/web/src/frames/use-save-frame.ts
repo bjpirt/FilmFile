@@ -1,9 +1,10 @@
 import { keepRoll, type ReadRoll } from '../rolls/keep-roll.ts';
+import { saveInTurn } from '../rolls/save-in-turn.ts';
 import type { ApiClient } from '@filmfile/contracts/client';
 import type { components } from '@filmfile/contracts/api-types';
 import type { Roll } from '@filmfile/contracts/rolls';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import type { CollectionFrame } from './frame-view.tsx';
 
 /** The details of a frame to change; one left out stays as it is. */
@@ -52,7 +53,6 @@ export function useSaveFrame(
 ) {
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState<string | undefined>(undefined);
-  const saving = useRef<Promise<void>>(Promise.resolve());
   const rollId = shown?.roll.id ?? '';
   const frameId = shown?.frame.id ?? '';
   // The roll as read, for its version.
@@ -424,10 +424,9 @@ export function useSaveFrame(
   }
 
   function queued(send: () => Promise<void>): Promise<void> {
-    saving.current = saving.current.then(send).catch(() => {
+    return saveInTurn(queryClient, rollId, send).catch(() => {
       setProblem("Couldn't save it. Is the service running?");
     });
-    return saving.current;
   }
 
   return {
