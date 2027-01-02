@@ -1,7 +1,8 @@
 import type { ApiClient } from '@filmfile/contracts/client';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { Link, navigate } from '../routing.tsx';
+import { useSites } from './use-sites.ts';
 
 function NewSiteForm({
   api,
@@ -77,16 +78,7 @@ function NewSiteForm({
 /** Every site by name, each with how many frames are on it now (D91); new ones are added here. */
 export function SitesPage({ api }: { readonly api: ApiClient }) {
   const [adding, setAdding] = useState(false);
-  const sites = useQuery({
-    queryKey: ['sites'],
-    queryFn: async () => {
-      const { data } = await api.GET('/api/sites');
-      if (data === undefined) {
-        throw new Error("Couldn't load the sites.");
-      }
-      return data.sites;
-    },
-  });
+  const sites = useSites(api);
 
   if (sites.isPending) {
     return <p>Loading the sites…</p>;

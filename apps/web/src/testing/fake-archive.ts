@@ -1701,6 +1701,8 @@ export function fakeArchive(contents: ArchiveContents = {}) {
     );
   }
 
+  let rollsListHeld: Promise<undefined> | undefined;
+
   async function answer(request: Request): Promise<Response> {
     const url = new URL(request.url);
     requests.push(`${request.method} ${url.pathname}${url.search}`);
@@ -1745,6 +1747,9 @@ export function fakeArchive(contents: ArchiveContents = {}) {
             });
       case 'rolls': {
         if (rest.length === 0) {
+          if (request.method === 'GET') {
+            await rollsListHeld;
+          }
           return request.method === 'GET'
             ? Response.json({
                 rolls: [...rolls].sort((a, b) =>
@@ -1801,6 +1806,15 @@ export function fakeArchive(contents: ArchiveContents = {}) {
     searches,
     sites,
     siteUpdates,
+    /** Holds every read of the whole list of rolls, which is slow in a big library, until the function returned is called. */
+    holdRollsList(): () => void {
+      const held = Promise.withResolvers<undefined>();
+      rollsListHeld = held.promise;
+      return () => {
+        rollsListHeld = undefined;
+        held.resolve(undefined);
+      };
+    },
     /** Holds every change to a site until the function returned is called. */
     holdSiteUpdates(): () => void {
       const held = Promise.withResolvers<undefined>();

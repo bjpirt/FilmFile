@@ -45,7 +45,9 @@ test('opens a roll from the list of rolls, and goes back', async () => {
 
   fireEvent.click(breadcrumb());
 
-  expect(await screen.findByRole('heading', { name: 'Rolls' })).toBeDefined();
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Rolls' }),
+  ).toBeDefined();
 });
 
 function breadcrumb(): HTMLElement {
@@ -56,7 +58,7 @@ function breadcrumb(): HTMLElement {
   return link;
 }
 
-test('goes back to the rolls with the filter they had, from a roll or the navigation', async () => {
+test('goes back to the rolls with the filter they had, from a roll', async () => {
   window.history.pushState(null, '', '/?year=2026&group=year');
   renderApp();
   fireEvent.click(await screen.findByRole('link', { name: '2026-014' }));
@@ -68,18 +70,6 @@ test('goes back to the rolls with the filter they had, from a roll or the naviga
     await screen.findByRole('heading', { name: 'Rolls from 2026' }),
   ).toBeDefined();
   expect(window.location.search).toBe('?view=grid&group=year&year=2026');
-
-  fireEvent.click(await screen.findByRole('link', { name: '2026-014' }));
-  await screen.findByRole('heading', { name: 'Roll 2026-014' });
-  fireEvent.click(
-    within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', {
-      name: 'Rolls',
-    }),
-  );
-
-  expect(
-    await screen.findByRole('heading', { name: 'Rolls from 2026' }),
-  ).toBeDefined();
 });
 
 test('opens the roll in the address bar', async () => {
@@ -92,29 +82,10 @@ test('opens the roll in the address bar', async () => {
   ).toBeDefined();
 });
 
-test('hides and shows the browse panel from the header', async () => {
-  renderApp();
-  await screen.findByRole('complementary', { name: 'Browse rolls' });
-
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Hide the browse panel' }),
-  );
-
-  expect(screen.queryByRole('complementary')).toBeNull();
-
-  fireEvent.click(
-    screen.getByRole('button', { name: 'Show the browse panel' }),
-  );
-
-  expect(
-    screen.getByRole('complementary', { name: 'Browse rolls' }),
-  ).toBeDefined();
-});
-
-test('lists the events from the header, with their rolls, and opens an event’s frames', async () => {
+test('lists the events from the sidebar, with their rolls, and opens an event’s frames', async () => {
   renderApp();
 
-  fireEvent.click(await screen.findByRole('link', { name: 'Events' }));
+  fireEvent.click(await screen.findByRole('link', { name: 'All events' }));
 
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Events' }),
@@ -124,7 +95,11 @@ test('lists the events from the header, with their rolls, and opens an event’s
     'Iceland 20261 roll · 0 photos · Sep 2026Edit',
   );
 
-  fireEvent.click(screen.getByRole('link', { name: 'Iceland 2026' }));
+  fireEvent.click(
+    within(screen.getByRole('main')).getByRole('link', {
+      name: 'Iceland 2026',
+    }),
+  );
 
   expect(
     await screen.findByRole('heading', { level: 1, name: 'Iceland 2026' }),

@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { fixtureSets } from '../../apps/backend/test/support/lab-scans.ts';
 import { readZip } from '../../apps/backend/test/support/read-zip.ts';
 import { expect, test } from './support/isolated-test.ts';
-import { createRoll } from './support/journeys.ts';
+import { createRoll, goTo } from './support/journeys.ts';
 
 test('export an event’s frames: select some from two rolls on its page and find a zip named for the event, each frame from its own roll', async ({
   page,
@@ -16,8 +16,11 @@ test('export an event’s frames: select some from two rolls on its page and fin
     scans: fixtureSets.labSkippedFrame,
   });
 
-  await page.getByRole('link', { name: 'Events' }).click();
-  await page.getByRole('link', { name: 'Harbour trip' }).click();
+  await goTo(page, 'Events', 'All events');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Harbour trip' })
+    .click();
   await expect(page.getByText('11 frames')).toBeVisible();
   await page.getByLabel('Group by').selectOption({ label: 'Roll' });
 

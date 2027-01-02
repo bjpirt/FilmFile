@@ -1,5 +1,5 @@
 import { expect, test } from './support/isolated-test.ts';
-import { createRoll, rollsShown } from './support/journeys.ts';
+import { createRoll, goTo, rollsShown, sidebar } from './support/journeys.ts';
 
 // Rolls from years, and with a camera, lens and film stock, no other journey
 // uses, so its counts are its own.
@@ -25,8 +25,7 @@ test('find rolls: group by year, filter by year, camera, lens or film stock, swi
     page.getByRole('heading', { level: 2, name: '2023 1 roll' }),
   ).toBeVisible();
 
-  const browse = page.getByRole('complementary', { name: 'Browse rolls' });
-  await browse.getByRole('button', { name: /^2024/ }).click();
+  await goTo(page, 'Rolls', '2024');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Rolls from 2024' }),
   ).toBeVisible();
@@ -46,14 +45,14 @@ test('find rolls: group by year, filter by year, camera, lens or film stock, swi
   await expect(rollsShown(page)).toHaveText(['2024-302', '2024-303']);
 
   // Rolls shot on a camera, from any year, still grouped by year.
-  await browse.getByRole('button', { name: /^Leica M6/ }).click();
+  await goTo(page, 'Cameras', 'Leica M6');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Rolls shot on Leica M6' }),
   ).toBeVisible();
   await expect(rollsShown(page)).toHaveText(['2024-302', '2023-301']);
 
   // Rolls shot with a lens.
-  await browse.getByRole('button', { name: /^Mamiya Sekor C 80mm/ }).click();
+  await goTo(page, 'Lenses', 'Mamiya Sekor C 80mm');
   await expect(
     page.getByRole('heading', {
       level: 1,
@@ -63,19 +62,19 @@ test('find rolls: group by year, filter by year, camera, lens or film stock, swi
   await expect(rollsShown(page)).toHaveText(['2023-301']);
 
   // Rolls of a film stock.
-  await browse.getByRole('button', { name: /^Agfa Vista 200/ }).click();
+  await goTo(page, 'Film stocks', 'Agfa Vista 200');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Rolls of Agfa Vista 200' }),
   ).toBeVisible();
   await expect(rollsShown(page)).toHaveText(['2024-303', '2023-301']);
 
-  // The browse panel can be put away, and stays away after a reload.
-  await page.getByRole('button', { name: 'Hide the browse panel' }).click();
-  await expect(browse).toBeHidden();
+  // The sidebar can be hidden, and stays hidden after a reload.
+  await page.getByRole('button', { name: 'Hide the sidebar' }).click();
+  await expect(sidebar(page)).toBeHidden();
   await page.reload();
-  await expect(browse).toBeHidden();
-  await page.getByRole('button', { name: 'Show the browse panel' }).click();
-  await expect(browse).toBeVisible();
+  await expect(sidebar(page)).toBeHidden();
+  await page.getByRole('button', { name: 'Show the sidebar' }).click();
+  await expect(sidebar(page)).toBeVisible();
 
   // Going into a roll and back by its breadcrumb keeps the film stock chosen.
   await rollsShown(page).filter({ hasText: '2024-303' }).click();

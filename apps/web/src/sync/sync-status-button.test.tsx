@@ -45,13 +45,13 @@ function openApp(contents: ArchiveContents = {}, at = '/events'): FakeArchive {
   return archive;
 }
 
-const header = () => screen.getByRole('banner');
-const statusButton = () =>
-  within(header()).findByRole('button', {
+const sidebar = () => screen.getByRole('banner');
+const statusButton = async () =>
+  within(await screen.findByRole('banner')).findByRole('button', {
     name: /^(Sync|Not synced|First sync)/u,
   });
 
-describe('the header’s sync status', () => {
+describe('the sidebar’s sync status', () => {
   test.each([
     ['without the desktop app', { sync: { available: false } }],
     ['without a bucket', { sync: { bucket: null } }],
@@ -63,7 +63,7 @@ describe('the header’s sync status', () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
 
     expect(
-      within(header()).queryByRole('button', { name: /sync/iu }),
+      within(sidebar()).queryByRole('button', { name: /sync/iu }),
     ).toBeNull();
   });
 
@@ -115,7 +115,7 @@ describe('the header’s sync status', () => {
     expect(screen.queryByRole('dialog', { name: 'Sync' })).toBeNull();
   });
 
-  test('syncs from the panel, reading "Syncing 34%" in the header, then "Synced just now" and what it sent', async () => {
+  test('syncs from the panel, reading "Syncing 34%" in the sidebar, then "Synced just now" and what it sent', async () => {
     const archive = openApp({
       syncStates: [
         {
@@ -134,7 +134,7 @@ describe('the header’s sync status', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Sync' }));
 
     expect(
-      await within(header()).findByRole('button', { name: 'Syncing 34%' }),
+      await within(sidebar()).findByRole('button', { name: 'Syncing 34%' }),
     ).toBeTruthy();
     expect(within(panel).getByRole('button', { name: 'Cancel' })).toBeTruthy();
     expect(
@@ -147,7 +147,7 @@ describe('the header’s sync status', () => {
       ),
     ).toBeTruthy();
     expect(
-      within(header()).getByRole('button', { name: 'Synced just now' }),
+      within(sidebar()).getByRole('button', { name: 'Synced just now' }),
     ).toBeTruthy();
     expect(archive.syncs).toEqual(['backup-pirt']);
   });
@@ -166,7 +166,7 @@ describe('the header’s sync status', () => {
     const panel = screen.getByRole('dialog', { name: 'Sync' });
     fireEvent.click(within(panel).getByRole('button', { name: 'Sync' }));
 
-    const button = await within(header()).findByRole('button', {
+    const button = await within(sidebar()).findByRole('button', {
       name: "Sync didn't finish",
     });
     expect(button.classList.contains('warning')).toBe(true);
@@ -182,7 +182,7 @@ describe('the header’s sync status', () => {
     ).toBe(false);
   });
 
-  test('Cancel reads "Stopping…" in the panel and the header, then the header goes back to the last finished sync', async () => {
+  test('Cancel reads "Stopping…" in the panel and the sidebar, then the sidebar goes back to the last finished sync', async () => {
     openApp({
       sync: { bucket: 'backup-pirt', lastSyncedAt: twoHoursAgo() },
       syncStates: [
@@ -205,7 +205,7 @@ describe('the header’s sync status', () => {
         .hasAttribute('disabled'),
     ).toBe(true);
     expect(
-      await within(header()).findByRole('button', { name: 'Stopping…' }),
+      await within(sidebar()).findByRole('button', { name: 'Stopping…' }),
     ).toBeTruthy();
     expect(
       await within(panel).findByText(
@@ -215,11 +215,11 @@ describe('the header’s sync status', () => {
       ),
     ).toBeTruthy();
     expect(
-      within(header()).getByRole('button', { name: 'Synced 2 h ago' }),
+      within(sidebar()).getByRole('button', { name: 'Synced 2 h ago' }),
     ).toBeTruthy();
   });
 
-  test('a sync started in Settings shows in the header', async () => {
+  test('a sync started in Settings shows in the sidebar', async () => {
     openApp(
       {
         syncStates: [
@@ -235,10 +235,10 @@ describe('the header’s sync status', () => {
     fireEvent.click(within(section).getByRole('button', { name: 'Sync' }));
 
     expect(
-      await within(header()).findByRole('button', { name: 'Syncing 50%' }),
+      await within(sidebar()).findByRole('button', { name: 'Syncing 50%' }),
     ).toBeTruthy();
     expect(
-      await within(header()).findByRole(
+      await within(sidebar()).findByRole(
         'button',
         { name: 'Synced just now' },
         { timeout: 3000 },
@@ -277,7 +277,7 @@ describe('the header’s sync status', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Sync' }));
 
     expect(
-      await within(header()).findByRole('button', { name: 'Checking…' }),
+      await within(sidebar()).findByRole('button', { name: 'Checking…' }),
     ).toBeTruthy();
     expect(
       within(panel).getByText('Checking the library… 1,200 of 2,340 files'),
@@ -300,7 +300,7 @@ describe('the header’s sync status', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Sync' }));
 
     expect(
-      await within(header()).findByRole('button', { name: 'Waiting…' }),
+      await within(sidebar()).findByRole('button', { name: 'Waiting…' }),
     ).toBeTruthy();
     expect(
       await within(panel).findByRole('button', { name: 'Remove them' }),
@@ -318,7 +318,7 @@ describe('the header’s sync status', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Sync' }));
 
     expect(
-      await within(header()).findByRole('button', { name: 'Syncing 25%' }),
+      await within(sidebar()).findByRole('button', { name: 'Syncing 25%' }),
     ).toBeTruthy();
   });
 
@@ -347,7 +347,7 @@ describe('the header’s sync status', () => {
     fireEvent.click(within(panel).getByRole('button', { name: 'Sync' }));
 
     expect(
-      await within(header()).findByRole('button', { name: 'Syncing 38%' }),
+      await within(sidebar()).findByRole('button', { name: 'Syncing 38%' }),
     ).toBeTruthy();
     expect(
       within(panel).getByText(

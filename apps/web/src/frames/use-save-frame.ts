@@ -1,3 +1,4 @@
+import { keepRoll, type ReadRoll } from '../rolls/keep-roll.ts';
 import type { ApiClient } from '@filmfile/contracts/client';
 import type { components } from '@filmfile/contracts/api-types';
 import type { Roll } from '@filmfile/contracts/rolls';
@@ -37,11 +38,6 @@ export type VersionKind = components['schemas']['Version']['kind'];
 
 /** Degrees clockwise a version is turned when shown. */
 export type QuarterTurn = components['schemas']['Version']['rotate'];
-
-interface ReadRoll {
-  readonly roll: Roll;
-  readonly etag: string;
-}
 
 /**
  * Saves changes to the frame shown, or deletes it, each against the roll's
@@ -99,7 +95,7 @@ export function useSaveFrame(
       return;
     }
     // Kept at once, so the next save goes against the roll as this one left it.
-    queryClient.setQueryData<ReadRoll>(['rolls', rollId], {
+    keepRoll(queryClient, {
       roll: {
         ...read.roll,
         frames: read.roll.frames.map((f) => (f.id === data.id ? data : f)),
@@ -153,7 +149,7 @@ export function useSaveFrame(
       return;
     }
     const added = data;
-    queryClient.setQueryData<ReadRoll>(['rolls', rollId], {
+    keepRoll(queryClient, {
       roll: {
         ...read.roll,
         frames: read.roll.frames.map((f) =>
@@ -163,7 +159,6 @@ export function useSaveFrame(
       etag: read.etag,
     });
     await queryClient.invalidateQueries({ queryKey: ['rolls', rollId] });
-    await queryClient.invalidateQueries({ queryKey: ['rolls'], exact: true });
   }
 
   /** Deletes one of the frame's versions (U28b), then calls `onDeleted`. */
@@ -191,7 +186,7 @@ export function useSaveFrame(
       return;
     }
     onDeleted();
-    queryClient.setQueryData<ReadRoll>(['rolls', rollId], {
+    keepRoll(queryClient, {
       roll: {
         ...read.roll,
         frames: read.roll.frames.map((f) =>
@@ -210,12 +205,11 @@ export function useSaveFrame(
     await refreshed();
   }
 
-  /** What shows the frame or its roll, read afresh after a change. */
+  /** The frame's details, which its roll's affect, read afresh after a change. */
   async function refreshed() {
     await queryClient.invalidateQueries({
       queryKey: ['rolls', rollId, 'frames', frameId, 'details'],
     });
-    await queryClient.invalidateQueries({ queryKey: ['rolls'], exact: true });
   }
 
   async function sendDelete(onDeleted: () => void) {
@@ -243,14 +237,13 @@ export function useSaveFrame(
     }
     // Moved on first, so the frame view never shows the frame as missing.
     onDeleted();
-    queryClient.setQueryData<ReadRoll>(['rolls', rollId], {
+    keepRoll(queryClient, {
       roll: {
         ...read.roll,
         frames: read.roll.frames.filter((f) => f.id !== frameId),
       },
       etag: response.headers.get('ETag') ?? read.etag,
     });
-    await queryClient.invalidateQueries({ queryKey: ['rolls'], exact: true });
   }
 
   /** Shows a version turned (or put back) in the roll and the rolls list at once. */
@@ -353,7 +346,7 @@ export function useSaveFrame(
       setProblem("Couldn't save it. Is the service running?");
       return;
     }
-    queryClient.setQueryData<ReadRoll>(['rolls', rollId], {
+    keepRoll(queryClient, {
       roll: {
         ...read.roll,
         frames: read.roll.frames.map((f) =>
@@ -367,7 +360,6 @@ export function useSaveFrame(
       },
       etag: response.headers.get('ETag') ?? read.etag,
     });
-    await queryClient.invalidateQueries({ queryKey: ['rolls'], exact: true });
   }
 
   /** Shows which version is the one shown everywhere (null: the first) in the roll and the rolls list, so the pages showing the frame follow at once. */

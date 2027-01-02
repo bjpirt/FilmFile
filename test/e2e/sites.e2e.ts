@@ -1,6 +1,6 @@
 import { fixtureSets } from '../../apps/backend/test/support/lab-scans.ts';
 import { expect, test } from './support/isolated-test.ts';
-import { createRoll } from './support/journeys.ts';
+import { createRoll, goTo } from './support/journeys.ts';
 
 test('sites: make one, preview its frames by roll and event, choose them by a rule, exclude one with its ×, rename it, find it all kept after a reload, and delete it (D91)', async ({
   page,
@@ -8,7 +8,7 @@ test('sites: make one, preview its frames by roll and event, choose them by a ru
   await createRoll(page, '2026-052', { scans: fixtureSets.headToTail });
 
   // The Sites page starts empty; a new site has every frame.
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await goTo(page, 'Sites', 'All sites');
   await expect(
     page.getByText('No sites yet. Make one to share a set of frames.'),
   ).toBeVisible();
@@ -73,9 +73,12 @@ test('sites: make one, preview its frames by roll and event, choose them by a ru
   await expect(page.getByText('6 frames match')).toBeVisible();
 
   // The Sites page lists it with its count; deleting asks first.
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await goTo(page, 'Sites', 'All sites');
   await expect(page.getByText('Iceland 2026 6 frames')).toBeVisible();
-  await page.getByRole('link', { name: 'Iceland 2026' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Iceland 2026' })
+    .click();
   await page.getByRole('button', { name: 'Delete site…' }).click();
   await expect(page.getByText('Delete site Iceland 2026?')).toBeVisible();
   await page.getByRole('button', { name: 'Delete site', exact: true }).click();

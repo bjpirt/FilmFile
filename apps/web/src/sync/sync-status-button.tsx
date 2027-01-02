@@ -25,7 +25,7 @@ function useNow(): Date {
 const percent = (part: number, whole: number) =>
   whole === 0 ? 0 : Math.floor((part / whole) * 100);
 
-/** What the header says, and whether it's a warning. */
+/** What the sidebar says, and whether it's a warning. */
 function wordsFor(
   status: SyncStatus,
   now: Date,
@@ -87,7 +87,7 @@ function CloudIcon({ warning }: { readonly warning: boolean }) {
 }
 
 /**
- * How the backup stands, at the header's right end (FF-226), once sync is
+ * How the backup stands, at the sidebar's foot (FF-226), once sync is
  * set up: "Not synced yet", "Synced 2 h ago" (the full time on hover),
  * "Syncing 34%", "Stopping…" or "Sync didn't finish". It opens a panel with "Sync", its
  * progress and "Cancel", and a link to the Sync settings.
