@@ -20,7 +20,6 @@ import type { ErrorReporter } from '../../ports/error-reporter.ts';
 import type {
   BucketTarget,
   PublishBucket,
-  RemoteFile,
 } from '../../ports/publish-bucket.ts';
 import type { SettingsRepository } from '../../ports/settings-repository.ts';
 import type { SiteFolders } from '../../ports/site-folders.ts';
@@ -543,7 +542,7 @@ export class SitePublishes {
       }
       return await this.#bucket.deleteMany(
         bucket,
-        listed.value.map((file: RemoteFile) => file.key),
+        listed.value.map((file) => file.key),
         neverStopped,
       );
     } finally {
