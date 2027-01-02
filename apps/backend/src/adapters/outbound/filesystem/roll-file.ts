@@ -173,7 +173,7 @@ function upgraded(json: unknown): Result<unknown, string> {
       `it was written by a newer version of FilmFile (schema ${String(version.data.schema)})`,
     );
   }
-  let current: object = json;
+  let current = json;
   for (let schema = version.data.schema; schema < currentSchema; schema += 1) {
     const migrate = migrations.get(schema);
     if (migrate === undefined) {

@@ -64,7 +64,7 @@ export class InMemoryPublishBucket implements PublishBucket {
   #open(
     target: BucketTarget,
   ): Result<Map<string, InMemoryBucketFile>, PublishFailed> {
-    const reason = this.#failure ?? undefined;
+    const reason = this.#failure;
     const files = this.#buckets.get(keyOf(target));
     if (reason !== undefined || files === undefined) {
       return err({
