@@ -56,14 +56,17 @@ function SiteEditor({
     api,
     slug: loaded.slug,
     etag,
-    saved: (saved) => {
+    saved: (saved, slugBefore) => {
       void queryClient.invalidateQueries({ queryKey: ['sites'], exact: true });
       // Whether the site is up to date depends on what was just changed.
       void queryClient.invalidateQueries({
         queryKey: ['sites', saved.slug, 'status'],
       });
-      if (window.location.pathname !== `/sites/${saved.slug}`) {
-        // The address follows the name.
+      if (
+        saved.slug !== slugBefore &&
+        window.location.pathname === `/sites/${slugBefore}`
+      ) {
+        // The address follows the name, unless you've gone elsewhere meanwhile.
         navigate(`/sites/${saved.slug}`, { replace: true });
       }
       setSite((now) => ({
