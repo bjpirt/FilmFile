@@ -32,6 +32,9 @@ const electronBinary: unknown = createRequire(
 
 // Answers the app's dialogs in the journeys that choose a folder.
 const dialogs = path.resolve('test/e2e/support/desktop-dialogs.ts');
+// That also keeps the app to settings of the journey's own, so it runs beside
+// the FilmFile a person has open, and leaves theirs alone.
+const ownSettings = ['-r', dialogs, desktop];
 
 let root = '';
 // A FilmFile folder with its library set up, so the app opens on the Rolls page.
@@ -113,6 +116,7 @@ function appEnv(extra: Record<string, string> = {}): Record<string, string> {
   return {
     ...env,
     FILMFILE_CACHE: cache,
+    FILMFILE_TEST_USER_DATA: userData,
     // Chromium's own log, for a failed journey's output.
     ELECTRON_ENABLE_LOGGING: '1',
     ...extra,
@@ -127,10 +131,9 @@ function launchChoosing(
   answers: readonly Answer[],
 ): Promise<ElectronApplication> {
   return launch({
-    args: ['-r', dialogs, desktop],
+    args: ownSettings,
     env: appEnv({
       FILMFILE_TEST_DIALOGS: JSON.stringify(answers),
-      FILMFILE_TEST_USER_DATA: userData,
     }),
   });
 }
@@ -167,7 +170,7 @@ function notFilmFileFolder(folder: string) {
 
 test('the desktop app opens FilmFile in its own window, and stops the service when it quits', async () => {
   const app = await launch({
-    args: [desktop],
+    args: ownSettings,
     env: appEnv({ FILMFILE_FOLDER: filmFile }),
   });
   const window = await app.firstWindow();
@@ -233,7 +236,7 @@ test('on a Mac, the page runs to the top of the window, clear of its buttons (FF
 
 test('opening the app again while it’s open starts no second copy', async () => {
   const app = await launch({
-    args: [desktop],
+    args: ownSettings,
     env: appEnv({ FILMFILE_FOLDER: filmFile }),
   });
   await app.firstWindow();
@@ -241,7 +244,7 @@ test('opening the app again while it’s open starts no second copy', async () =
     throw new Error('The electron package gave no path to its binary.');
   }
 
-  const second = spawn(electronBinary, [desktop], {
+  const second = spawn(electronBinary, ownSettings, {
     env: appEnv({ FILMFILE_FOLDER: filmFile }),
     stdio: 'ignore',
   });
@@ -364,6 +367,29 @@ test('the menus have About FilmFile and FilmFile on GitHub (FF-194)', async () =
   await app.close();
 });
 
+test('Settings… in the menu opens the Settings page, and Back returns (FF-254)', async () => {
+  remember(filmFile);
+  const app = await launchChoosing([]);
+  const window = await app.firstWindow();
+  const at = (name: string) =>
+    window.getByRole('heading', { level: 1, name, exact: true });
+  await window.getByRole('link', { name: 'All events' }).click();
+  await expect(at('Events')).toBeVisible();
+
+  const chooseSettings = () =>
+    app.evaluate(({ Menu }) => {
+      Menu.getApplicationMenu()?.getMenuItemById('settings')?.click();
+    });
+  await chooseSettings();
+  await expect(at('Settings')).toBeVisible();
+  // Chosen again there, it changes nothing, so Back is still the page before.
+  await chooseSettings();
+  await window.goBack();
+
+  await expect(at('Events')).toBeVisible();
+  await app.close();
+});
+
 test('File › Show FilmFile Folder in Finder opens the FilmFile folder', async () => {
   remember(filmFile);
   const app = await launchChoosing([]);
@@ -444,7 +470,7 @@ test('a quick export in the desktop app asks where to save it, says where it wen
   const show =
     process.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder';
   const app = await launch({
-    args: ['-r', dialogs, desktop],
+    args: ownSettings,
     env: appEnv({
       FILMFILE_FOLDER: filmFile,
       FILMFILE_TEST_USER_DATA: userData,
@@ -568,7 +594,7 @@ test('exporting several frames in the desktop app writes JPEGs into a folder cho
   const show =
     process.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder';
   const app = await launch({
-    args: ['-r', dialogs, desktop],
+    args: ownSettings,
     env: appEnv({
       FILMFILE_FOLDER: filmFile,
       FILMFILE_TEST_USER_DATA: userData,

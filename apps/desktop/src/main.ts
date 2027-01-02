@@ -19,6 +19,7 @@ import {
   exportFinishedMessage,
   handleServiceMessage,
 } from './service-messages.ts';
+import { bringForward, openSettings } from './open-settings.ts';
 import { openWindow } from './open-window.ts';
 import { startService, type Service } from './start-service.ts';
 
@@ -171,13 +172,9 @@ function run(): void {
   }
 
   app.on('second-instance', () => {
-    if (window === undefined) {
-      return;
+    if (window !== undefined) {
+      bringForward(window);
     }
-    if (window.isMinimized()) {
-      window.restore();
-    }
-    window.focus();
   });
 
   app.on('window-all-closed', () => {
@@ -227,6 +224,12 @@ function run(): void {
             },
             showFolder: () => {
               showFolder().catch(couldNot('show the folder'));
+            },
+            settings: () => {
+              // Nothing to show them in while FilmFile is starting.
+              if (window !== undefined) {
+                openSettings(window).catch(couldNot('open Settings'));
+              }
             },
             about: () => {
               showAbout().catch(couldNot('show About'));

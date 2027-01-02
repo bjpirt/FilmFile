@@ -6,13 +6,15 @@ import type { MenuItemConstructorOptions } from 'electron';
  * and "Show FilmFile Folder in Finder", and "About FilmFile" and "FilmFile on
  * GitHub" (FF-194). On a Mac, About is first in the app menu, built here in
  * place of Electron's, whose About opens the Mac's own panel (D124);
- * elsewhere it's last in Help.
+ * elsewhere it's last in Help. "Settings…" (FF-254) is under About on a Mac
+ * and in File elsewhere.
  */
 export function appMenu(
   platform: NodeJS.Platform,
   actions: {
     readonly openFolder: () => void;
     readonly showFolder: () => void;
+    readonly settings: () => void;
     readonly about: () => void;
     readonly openGitHub: () => void;
   },
@@ -23,10 +25,18 @@ export function appMenu(
     label: 'About FilmFile',
     click: actions.about,
   };
+  const settings: MenuItemConstructorOptions = {
+    id: 'settings',
+    label: 'Settings…',
+    accelerator: 'CmdOrCtrl+,',
+    click: actions.settings,
+  };
   const appMenu: MenuItemConstructorOptions = {
     label: 'FilmFile',
     submenu: [
       about,
+      { type: 'separator' },
+      settings,
       { type: 'separator' },
       { role: 'services' },
       { type: 'separator' },
@@ -55,6 +65,7 @@ export function appMenu(
             : 'Show FilmFile Folder',
           click: actions.showFolder,
         },
+        ...(mac ? [] : [{ type: 'separator' } as const, settings]),
         { type: 'separator' },
         mac ? { role: 'close' } : { role: 'quit' },
       ],

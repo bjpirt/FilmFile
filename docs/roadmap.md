@@ -186,7 +186,6 @@ The author and copyright, set on first run and changed later (no name, D44; no l
 FilmFile as a Mac app, opened from the Dock rather than by starting a service and opening a browser (D54). Electron runs the service as it is, in a separate process (`utilityProcess`) on a free port of `127.0.0.1`, and opens a window on it; the web UI and API are the same ones, and still work from a browser while the app is open. The UI is laid out as an app's, with a sidebar and the whole window used, in both (D127). Electron 45's own Node.js (24) runs the service's TypeScript directly, as Node 26 does, so nothing is bundled to run it from source; the packaged app bundles it, and leaves sharp's native files outside its app archive, which they can't be loaded from. `pnpm release` numbers each version and writes its changelog in a pull request; merging it publishes the app for Macs (Apple silicon and Intel), Windows and Linux, each built and checked on its own runner, and `main` takes changes only by pull request (D110, D125, D126). Signing and updates are for later.
 
 - [ ] [FF-248 The sidebar up to the top of the Mac window](tasks/FF-248.md): no title bar, with the window's buttons over the sidebar.
-- [ ] [FF-254 Settings in the app's menu](tasks/FF-254.md): "Settings…", with ⌘, as its shortcut.
 - [ ] [FF-255 The window opens as you left it](tasks/FF-255.md): the app's window remembers its size and place.
 - [ ] [FF-196 The service on Windows](tasks/FF-196.md): `pnpm verify` passing on Windows, with its paths, renames and line endings fixed.
 - [ ] [FF-197 The Windows app](tasks/FF-197.md): the app for Windows, as a zip, built and checked in CI.
@@ -196,6 +195,7 @@ FilmFile as a Mac app, opened from the Dock rather than by starting a service an
 - [ ] [later] [FF-199 A signed Windows app](tasks/FF-199.md): signed, so SmartScreen doesn't warn.
 - [ ] [later] [FF-138 Updates](tasks/FF-138.md): the app updates itself.
 - [ ] [later] [FF-245 Prepare a release from GitHub](tasks/FF-245.md): `pnpm release` as a workflow in the Actions tab.
+- [x] [FF-254 Settings in the app's menu](tasks/FF-254.md)
 - [x] [FF-247 The sidebar in a narrow window](tasks/FF-247.md)
 - [x] [FF-246 A sidebar in place of the nav bar](tasks/FF-246.md)
 - [x] [FF-161 An Intel Mac build](tasks/FF-161.md)
