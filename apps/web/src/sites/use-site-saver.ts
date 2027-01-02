@@ -39,8 +39,8 @@ export function useSiteSaver({
   readonly slug: string;
   /** The version the page was loaded at. */
   readonly etag: string;
-  /** Told the site as the service now has it, after each save. */
-  readonly saved: (site: Site) => void;
+  /** Told the site as the service now has it, after each save, and the slug it had before. */
+  readonly saved: (site: Site, slugBefore: string) => void;
 }) {
   const [state, setState] = useState<SaveState>('saved');
   const current = useRef({ slug, etag });
@@ -69,11 +69,12 @@ export function useSiteSaver({
           body: change,
         });
         if (data !== undefined) {
+          const slugBefore = current.current.slug;
           current.current = {
             slug: data.slug,
             etag: response.headers.get('ETag') ?? current.current.etag,
           };
-          saved(data);
+          saved(data, slugBefore);
           // Another change is waiting behind this one.
           setState(waiting.current > 1 ? 'saving' : 'saved');
           return { kind: 'saved', site: data };
