@@ -1,6 +1,7 @@
 import { escapeHtml } from './escape-html.ts';
 import { shapeClass } from './photo-shape.ts';
-import { isOtherPhotos, type SiteGroup } from './site-groups.ts';
+import { photoName } from './photo-name.ts';
+import { isOtherPhotos, shownDate, type SiteGroup } from './site-groups.ts';
 import type { SiteOptions } from './site-options.ts';
 import { allEventsLink, sitePageShell, tabTitle } from './site-page-shell.ts';
 import type { SitePhoto } from './site-photo.ts';
@@ -14,7 +15,7 @@ const root = '../';
 const photosCount = (count: number) =>
   count === 1 ? '1 photo' : `${String(count)} photos`;
 
-function photoHtml(group: SiteGroup, photo: SitePhoto): string {
+function photoHtml(group: SiteGroup, photo: SitePhoto, name: string): string {
   const widest = photo.images.at(-1);
   if (widest === undefined) {
     return '';
@@ -24,7 +25,7 @@ function photoHtml(group: SiteGroup, photo: SitePhoto): string {
     .map((image) => `${src(image.src)} ${String(image.width)}w`)
     .join(', ');
   const page = escapeHtml(`${group.label.file}/${photo.file}.html`);
-  return `<figure class="photo ${shapeClass(photo)}"><a href="${page}"><img src="${src(photo.images[0]?.src ?? widest.src)}" srcset="${srcset}" sizes="${sizes}" width="${String(photo.width)}" height="${String(photo.height)}" alt="${escapeHtml(photo.alt)}" loading="lazy"></a></figure>`;
+  return `<figure class="photo ${shapeClass(photo)}"><a href="${page}"><img src="${src(photo.images[0]?.src ?? widest.src)}" srcset="${srcset}" sizes="${sizes}" width="${String(photo.width)}" height="${String(photo.height)}" alt="${escapeHtml(name)}" loading="lazy"></a></figure>`;
 }
 
 /** An event's neighbours on the home page. */
@@ -62,13 +63,15 @@ export function renderGroupPage(
   neighbours: Neighbours = {},
 ): string {
   // A year's other photos are named by their year already.
-  const date = isOtherPhotos(group) ? undefined : group.date;
+  const date = isOtherPhotos(group) ? undefined : shownDate(group, options);
   const meta = [date, photosCount(group.photos.length)]
     .filter((part) => part !== undefined)
     .map((part) => escapeHtml(part))
     .join(' · ');
   const photos = group.photos
-    .map((photo) => photoHtml(group, photo))
+    .map((photo, index) =>
+      photoHtml(group, photo, photoName(group, index, options)),
+    )
     .join('\n');
   return sitePageShell({
     title: tabTitle(group.label.heading, options.title),

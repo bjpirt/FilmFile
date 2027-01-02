@@ -139,7 +139,7 @@ describe('POST /api/sites/{slug}/build', () => {
       'utf8',
     );
     expect(page).toContain('<title>Photographs</title>');
-    expect(await eventPage(slug)).toContain('alt="Photo from 12 Sep 2026"');
+    expect(await eventPage(slug)).toContain('alt="Photo 1 of 2"');
   });
 
   test('makes images of the right size that say only who they are by', async () => {

@@ -162,7 +162,7 @@ describe('BuildSite', () => {
     expect(eventPage(files)).not.toContain('2026-014');
   });
 
-  test('describes each photo by its title, else as a photo, never by its roll (D107)', async () => {
+  test('describes each photo by its title, else by its place, never by its roll (D107, D130)', async () => {
     const archive = anArchive();
     const one = await archive.addFrame(1, { title: 'Black beach' });
     const two = await archive.addFrame(2);
@@ -171,7 +171,7 @@ describe('BuildSite', () => {
 
     const page = eventPage(archive.folders.sites.get(slug)?.files);
     expect(page).toContain('alt="Black beach"');
-    expect(page).toContain('alt="Photo"');
+    expect(page).toContain('alt="Photo 2 of 2"');
   });
 
   test('builds a site that is up to date again without touching it', async () => {
@@ -299,6 +299,24 @@ describe('BuildSite', () => {
     expect(framePage(archive.folders.sites.get(slug)?.files)).toContain(
       '<p class="caption"><strong>Black beach</strong></p>',
     );
+  });
+
+  test('a frame added since doesn’t count the others as changed, though their places have (D130)', async () => {
+    const archive = anArchive();
+    const one = await archive.addFrame(1);
+    await archive.build([one]);
+    const two = await archive.addFrame(2);
+
+    expect(
+      await archive.status({
+        slug,
+        frames: [one, two].map((frame) => ({
+          rollId: archive.roll.id,
+          frameId: frame.id,
+        })),
+        options,
+      }),
+    ).toMatchObject({ changes: { added: [two.id], changed: [] } });
   });
 
   test('refuses to build over a folder that holds something else, changing nothing', async () => {

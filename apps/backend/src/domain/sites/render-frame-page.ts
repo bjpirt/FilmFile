@@ -1,4 +1,5 @@
 import { escapeHtml } from './escape-html.ts';
+import { photoName } from './photo-name.ts';
 import type { SiteGroup } from './site-groups.ts';
 import type { CaptionField, SiteOptions } from './site-options.ts';
 import { allEventsLink, sitePageShell, tabTitle } from './site-page-shell.ts';
@@ -77,8 +78,12 @@ function stepHtml(
   return `<a class="step ${kind}" href="${pageOf(photo)}" aria-label="${label}">${mark}</a>`;
 }
 
-function filmstripHtml(group: SiteGroup, shown: SitePhoto): string {
-  const links = group.photos.map((photo) => {
+function filmstripHtml(
+  group: SiteGroup,
+  shown: SitePhoto,
+  options: SiteOptions,
+): string {
+  const links = group.photos.map((photo, index) => {
     const thumb = photo.images[0]?.src;
     const current = photo === shown ? ' aria-current="page"' : '';
     const img =
@@ -86,7 +91,7 @@ function filmstripHtml(group: SiteGroup, shown: SitePhoto): string {
         ? ''
         : // Sized, so the strip is laid out (and centred) before they load.
           `<img src="${image(thumb)}" width="${String(photo.width)}" height="${String(photo.height)}" alt="" loading="lazy">`;
-    return `<a href="${pageOf(photo)}" aria-label="${escapeHtml(photo.alt)}"${current}>${img}</a>`;
+    return `<a href="${pageOf(photo)}" aria-label="${escapeHtml(photoName(group, index, options))}"${current}>${img}</a>`;
   });
   return `<nav class="filmstrip" aria-label="Filmstrip">${links.join('')}</nav>`;
 }
@@ -111,6 +116,7 @@ export function renderFramePage(
   const srcset = photo.images
     .map((size) => `${image(size.src)} ${String(size.width)}w`)
     .join(', ');
+  const name = photoName(group, index, options);
   const caption = captionHtml(photo, options);
   const details = detailsHtml(photo, options, caption !== '');
   const info =
@@ -118,16 +124,16 @@ export function renderFramePage(
       ? ''
       : `<figcaption class="frame-info">${caption}${details}</figcaption>`;
   return sitePageShell({
-    title: tabTitle(photo.alt, options.title),
+    title: tabTitle(name, options.title),
     siteName: options.title,
     copyright: options.copyright,
     root,
     nameIsHeading: false,
     aside: allEventsLink(root),
     body: `<div class="frame-bar"><a class="back" href="../${escapeHtml(group.label.file)}.html">← ${escapeHtml(group.label.heading)}</a><p class="place">${String(index + 1)} / ${String(group.photos.length)}</p></div>
-${filmstripHtml(group, photo)}
+${filmstripHtml(group, photo, options)}
 <div class="frame-stage">
-<figure class="frame-figure"><div class="frame-photo">${stepHtml(group.photos[index - 1], 'previous')}<img src="${image(widest.src)}" srcset="${srcset}" sizes="100vw" width="${String(photo.width)}" height="${String(photo.height)}" alt="${escapeHtml(photo.alt)}">${stepHtml(group.photos[index + 1], 'next')}</div>${info}</figure>
+<figure class="frame-figure"><div class="frame-photo">${stepHtml(group.photos[index - 1], 'previous')}<img src="${image(widest.src)}" srcset="${srcset}" sizes="100vw" width="${String(photo.width)}" height="${String(photo.height)}" alt="${escapeHtml(name)}">${stepHtml(group.photos[index + 1], 'next')}</div>${info}</figure>
 </div>`,
     after: `<script src="${root}assets/site.js"></script>\n`,
   });

@@ -19,7 +19,6 @@ const manifest: SiteManifest = {
   photos: [
     {
       frame: checked('01JD8M2KZXQ4T6V8W0Y1A3C5E7', isFrameId),
-      alt: 'Roll 2026-014, frame 1',
       images: [{ src: 'images/a.jpg', width: 480, madeFrom: 'abc' }],
       width: 480,
       height: 320,

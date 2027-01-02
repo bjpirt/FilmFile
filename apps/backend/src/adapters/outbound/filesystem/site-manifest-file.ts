@@ -34,7 +34,6 @@ const storedManifest = z.object({
         (value) => typeof value === 'string' && isFrameId(value),
         'must be a ULID',
       ),
-      alt: z.string(),
       images: z.array(
         z.object({
           src: z.string(),
@@ -77,7 +76,6 @@ export function parseSiteManifestFile(text: string): SiteManifest {
     options: stored.options,
     photos: stored.photos.map((photo) => ({
       frame: photo.frame,
-      alt: photo.alt,
       images: photo.images,
       width: photo.width,
       height: photo.height,

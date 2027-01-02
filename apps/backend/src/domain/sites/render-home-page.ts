@@ -1,5 +1,5 @@
 import { escapeHtml } from './escape-html.ts';
-import { isOtherPhotos, type SiteGroup } from './site-groups.ts';
+import { isOtherPhotos, shownDate, type SiteGroup } from './site-groups.ts';
 import type { SiteOptions } from './site-options.ts';
 import { sitePageShell } from './site-page-shell.ts';
 import { yearAndMonth } from './year-and-month.ts';
@@ -14,7 +14,7 @@ const coverSizes = '(max-width: 40rem) 90vw, 50vw';
 const count = (n: number, one: string) =>
   `${String(n)} ${one}${n === 1 ? '' : 's'}`;
 
-function cardHtml(group: SiteGroup): string {
+function cardHtml(group: SiteGroup, options: SiteOptions): string {
   const cover = group.best[0];
   const first = cover?.images[0];
   const img =
@@ -23,7 +23,7 @@ function cardHtml(group: SiteGroup): string {
       : `<img class="cover" src="${escapeHtml(first.src)}" srcset="${cover.images
           .map((image) => `${escapeHtml(image.src)} ${String(image.width)}w`)
           .join(', ')}" sizes="${coverSizes}" alt="" loading="lazy">`;
-  const { month } = yearAndMonth(group.date);
+  const { month } = yearAndMonth(shownDate(group, options));
   const meta = [month, count(group.photos.length, 'photo')]
     .filter((part) => part !== undefined)
     .map((part) => escapeHtml(part))
@@ -49,7 +49,7 @@ export function renderHomePage(
       : eventSections(events)
           .map(
             ({ heading, groups }) =>
-              `<section class="year"><h2>${escapeHtml(heading)}</h2><ul class="cards">${groups.map(cardHtml).join('')}</ul></section>`,
+              `<section class="year"><h2>${escapeHtml(heading)}</h2><ul class="cards">${groups.map((group) => cardHtml(group, options)).join('')}</ul></section>`,
           )
           .join('\n');
   return sitePageShell({

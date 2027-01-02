@@ -33,8 +33,6 @@ export interface PhotoDetails {
 /** A frame as the site shows it. */
 export interface SitePhoto {
   readonly frame: FrameId;
-  /** What a screen reader says for it, such as "Roll 2026-004, frame 12". */
-  readonly alt: string;
   /** Its sizes, narrowest first; the widest is the one its frame page shows. */
   readonly images: readonly SiteImage[];
   /** The widest image's shape, so the page keeps its place as images load. */
