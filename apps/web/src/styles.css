@@ -25,6 +25,9 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
 
+  /* Round the page. */
+  --page-padding: var(--space-6);
+
   --radius-small: 3px;
   --radius: 6px;
   --radius-large: 8px;
@@ -38,6 +41,12 @@
   font-family: var(--font-text);
   font-size: 15px;
   line-height: 1.45;
+}
+
+@media (width < 40rem) {
+  :root {
+    --page-padding: var(--space-4);
+  }
 }
 
 body {
@@ -127,6 +136,20 @@ select {
   top: 0;
   width: 15rem;
   /* Above the page, for the sync panel that opens over it. */
+  z-index: 7;
+}
+
+/* In a narrow window (FF-247), over the page, which stays as it is under it. */
+.sidebar.over {
+  box-shadow: 0 0 32px rgb(0 0 0 / 60%);
+  left: 0;
+  max-width: 85vw;
+  position: fixed;
+}
+
+.behind-sidebar {
+  inset: 0;
+  position: fixed;
   z-index: 6;
 }
 
@@ -289,17 +312,19 @@ select {
 
 .page {
   box-sizing: border-box;
+  /* Its layouts change with its own width, which the sidebar takes from, not the window's. */
+  container: page / inline-size;
   flex: 1;
   min-width: 0;
-  padding: var(--space-6);
+  padding: var(--page-padding);
   position: relative;
 }
 
 /* With the sidebar hidden, the button that shows it is beside the page's heading. */
 .sidebar-hidden > .sidebar-button {
-  left: calc(var(--space-6) - 0.7rem);
+  left: calc(var(--page-padding) - 0.7rem);
   position: absolute;
-  top: calc(var(--space-6) - 0.1rem);
+  top: calc(var(--page-padding) - 0.1rem);
 }
 
 .sidebar-hidden > section > :first-child,
@@ -479,7 +504,7 @@ input[type='file']::file-selector-button {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  height: calc(100vh - 2 * var(--space-6));
+  height: calc(100vh - 2 * var(--page-padding));
   min-height: 24rem;
 }
 
@@ -507,7 +532,7 @@ input[type='file']::file-selector-button {
   grid-template-columns: minmax(0, 1fr) 17rem;
 }
 
-@media (max-width: 52rem) {
+@container page (max-width: 48rem) {
   .frame-view-body.with-details {
     grid-template-columns: minmax(0, 1fr);
   }

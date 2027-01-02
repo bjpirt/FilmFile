@@ -11,14 +11,10 @@ import { NewRollPage } from './rolls/new-roll-page.tsx';
 import { RollPage } from './rolls/roll-page.tsx';
 import { SitePage } from './sites/site-page.tsx';
 import { SitesPage } from './sites/sites-page.tsx';
-import { useState } from 'react';
 import { RollsPage } from './rolls/rolls-page.tsx';
 import { SidebarButton } from './sidebar/sidebar-button.tsx';
-import {
-  rememberedSidebarShown,
-  rememberSidebarShown,
-} from './sidebar/sidebar-preference.ts';
 import { Sidebar } from './sidebar/sidebar.tsx';
+import { useSidebarShown } from './sidebar/use-sidebar-shown.ts';
 import { Link, usePath } from './routing.tsx';
 
 const rollPath = /^\/rolls\/([0-9A-HJKMNP-TV-Z]{26})$/;
@@ -90,8 +86,7 @@ function Page({
 export function App({ api }: { readonly api: ApiClient }) {
   const path = usePath();
   const settings = useSettings(api);
-  const [sidebarShown, setSidebarShown] = useState(rememberedSidebarShown);
-  const [sidebarToggled, setSidebarToggled] = useState(false);
+  const sidebar = useSidebarShown();
 
   // Nothing but setting up until FilmFile is set up (D43).
   if (settings.data === undefined || settings.data === null) {
@@ -108,22 +103,39 @@ export function App({ api }: { readonly api: ApiClient }) {
     );
   }
 
-  const sidebarButton = (
-    <SidebarButton
-      shown={sidebarShown}
-      focused={sidebarToggled}
-      toggle={() => {
-        rememberSidebarShown(!sidebarShown);
-        setSidebarShown(!sidebarShown);
-        setSidebarToggled(true);
-      }}
-    />
-  );
   return (
     <div className="app">
-      {sidebarShown && <Sidebar api={api} button={sidebarButton} />}
-      <main className={sidebarShown ? 'page' : 'page sidebar-hidden'}>
-        {!sidebarShown && sidebarButton}
+      {sidebar.shown && (
+        <Sidebar
+          api={api}
+          over={sidebar.over}
+          chosen={sidebar.close}
+          button={
+            <SidebarButton
+              shown
+              focused={sidebar.byHand}
+              toggle={sidebar.toggle}
+            />
+          }
+        />
+      )}
+      {sidebar.over && (
+        // A click on the page closes the sidebar, and does nothing else.
+        <div className="behind-sidebar" onClick={sidebar.close} />
+      )}
+      <main
+        className={
+          sidebar.shown && !sidebar.over ? 'page' : 'page sidebar-hidden'
+        }
+        inert={sidebar.over}
+      >
+        {(!sidebar.shown || sidebar.over) && (
+          <SidebarButton
+            shown={false}
+            focused={sidebar.byHand && !sidebar.over}
+            toggle={sidebar.toggle}
+          />
+        )}
         <Page api={api} path={path} settings={settings.data} />
       </main>
     </div>

@@ -78,9 +78,15 @@ function Section({
  */
 export function Sidebar({
   api,
+  over,
+  chosen,
   button,
 }: {
   readonly api: ApiClient;
+  /** Whether it's over the page, in a narrow window, not beside it. */
+  readonly over: boolean;
+  /** Called when somewhere in it is chosen. */
+  readonly chosen: () => void;
   /** The button that hides it. */
   readonly button: ReactNode;
 }) {
@@ -101,7 +107,17 @@ export function Sidebar({
   );
 
   return (
-    <header className="sidebar">
+    <header
+      className={over ? 'sidebar over' : 'sidebar'}
+      onClick={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.closest('a') !== null
+        ) {
+          chosen();
+        }
+      }}
+    >
       <div className="sidebar-top">{button}</div>
       <nav aria-label="Main">
         {sections.map((section) => (

@@ -328,6 +328,8 @@ export function FrameView({
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (
+        // Something open over the page, like the sync panel, has had the key.
+        event.defaultPrevented ||
         event.altKey ||
         event.ctrlKey ||
         event.metaKey ||

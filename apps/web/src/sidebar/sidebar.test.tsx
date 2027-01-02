@@ -25,7 +25,26 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setWidth(1024);
+});
+
+declare global {
+  interface Window {
+    /** What happy-dom, the tests' browser, adds to control it. */
+    readonly happyDOM: {
+      readonly setViewport: (viewport: { readonly width: number }) => void;
+    };
+  }
+}
+
+/** Makes the window this wide, as dragging its edge does. */
+function setWidth(px: number) {
+  act(() => {
+    window.happyDOM.setViewport({ width: px });
+  });
+}
 
 // As the service lists them: newest first.
 const events: Event[] = [
@@ -178,7 +197,12 @@ describe('what the sidebar lists', () => {
     archive.stop();
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <Sidebar api={archive.api} button={null} />
+        <Sidebar
+          api={archive.api}
+          over={false}
+          chosen={() => undefined}
+          button={null}
+        />
       </QueryClientProvider>,
     );
 
@@ -414,5 +438,84 @@ describe('hiding it', () => {
 
     await screen.findByRole('button', { name: 'Show the sidebar' });
     expect(screen.queryByRole('banner')).toBeNull();
+  });
+});
+
+describe('in a narrow window', () => {
+  const show = () => screen.getByRole('button', { name: 'Show the sidebar' });
+
+  async function openNarrow(at = '/') {
+    setWidth(600);
+    openApp(at);
+    await screen.findByRole('button', { name: 'Show the sidebar' });
+  }
+
+  test('it is hidden at first, and its button opens it with the keyboard in it', async () => {
+    await openNarrow();
+    expect(screen.queryByRole('banner')).toBeNull();
+
+    fireEvent.click(show());
+
+    expect(document.activeElement).toBe(
+      within(sidebar()).getByRole('button', { name: 'Hide the sidebar' }),
+    );
+  });
+
+  test('choosing something closes it; folding a section does not', async () => {
+    await openNarrow();
+    fireEvent.click(show());
+    await loaded();
+    fireEvent.click(heading('Cameras'));
+    expect(screen.queryByRole('banner')).not.toBeNull();
+
+    fireEvent.click(within(sidebar()).getByRole('link', { name: '2026 1' }));
+
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(window.location.search).toBe('?view=grid&year=2026');
+  });
+
+  test('a click on the page closes it, and does nothing else', async () => {
+    await openNarrow();
+    fireEvent.click(show());
+    expect(screen.getByRole('main').inert).toBe(true);
+
+    const behind = document.querySelector('.behind-sidebar');
+    if (behind === null) {
+      throw new Error('nothing behind the sidebar to click');
+    }
+    fireEvent.click(behind);
+
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(screen.getByRole('main').inert).toBe(false);
+  });
+
+  test('Esc closes only it, with the keyboard back on its button', async () => {
+    const [frame] = skye.frames;
+    await openNarrow(`/rolls/${skye.id}/frames/${frame?.id ?? ''}`);
+    await screen.findByRole('heading', { level: 1, name: 'Frame 1' });
+    fireEvent.click(show());
+
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: 'Escape',
+    });
+
+    expect(screen.queryByRole('banner')).toBeNull();
+    expect(document.activeElement).toBe(show());
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Frame 1' }),
+    ).toBeDefined();
+  });
+
+  test('widened again, it is as it was left', async () => {
+    openApp();
+    await loaded();
+
+    setWidth(600);
+    expect(screen.queryByRole('banner')).toBeNull();
+    fireEvent.click(show());
+    fireEvent.click(screen.getByRole('button', { name: 'Hide the sidebar' }));
+    setWidth(1024);
+
+    expect(screen.getByRole('banner')).toBeDefined();
   });
 });

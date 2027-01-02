@@ -11,6 +11,8 @@ import { afterEach, describe, expect, test } from 'vitest';
 import { App } from '../app.tsx';
 import { publishedTime } from '../sites/published-time.ts';
 import {
+  aFrame,
+  aRoll,
   fakeArchive,
   setUpSettings,
   type ArchiveContents,
@@ -375,5 +377,20 @@ describe('the sidebar’s sync status', () => {
         "The first sync didn't finish: 13 GB of 34 GB backed up. Sync carries on from there.",
       ),
     ).toBeTruthy();
+  });
+
+  test('Escape closes the panel over a frame, without leaving the frame', async () => {
+    const roll = aRoll('2026-014', { frames: [aFrame('1', '12340001.jpg')] });
+    const at = `/rolls/${roll.id}/frames/${roll.frames[0]?.id ?? ''}`;
+    openApp({ rolls: [roll] }, at);
+    await screen.findByRole('heading', { level: 1, name: 'Frame 1' });
+    fireEvent.click(await statusButton());
+
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Sync' }), {
+      key: 'Escape',
+    });
+
+    expect(screen.queryByRole('dialog', { name: 'Sync' })).toBeNull();
+    expect(window.location.pathname).toBe(at);
   });
 });
