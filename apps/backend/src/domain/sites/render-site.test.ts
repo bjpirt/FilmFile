@@ -49,6 +49,7 @@ function aPhoto(name: string, extra: Partial<SitePhoto> = {}): SitePhoto {
     rating: null,
     roll: westfjords,
     details: { shot: '12 Sep 2026' },
+    shotWith: {},
     ...extra,
   };
 }
@@ -264,7 +265,7 @@ describe('the home page', () => {
     const photos = [aPhoto('1'), aPhoto('2')];
     const page = file(photos, 'events/_no-event-2026.html');
     expect(page).toContain('<h1>Other 2026 photos</h1>');
-    expect(page).toContain('<a href="_no-event-2026/1-F1.html">');
+    expect(page).toContain('<a href="../events/_no-event-2026/1-F1.html">');
     expect(file(photos, 'events/_no-event-2026/2-F2.html')).toContain(
       '<a class="back" href="../_no-event-2026.html">← Other 2026 photos</a>',
     );
@@ -365,7 +366,7 @@ describe('an event’s page', () => {
       [aPhoto('1', { details: { title: 'Black beach', shot: '12 Sep 2026' } })],
       'events/_no-event-2026.html',
     );
-    expect(html).toContain('<a href="_no-event-2026/1-F1.html">');
+    expect(html).toContain('<a href="../events/_no-event-2026/1-F1.html">');
     expect(html).toContain(
       'srcset="../images/1-640.jpg 640w, ../images/1-1600.jpg 1600w"',
     );
@@ -580,6 +581,110 @@ test('with nothing ticked, no detail of a photo is in any page, hidden text incl
       expect(content, path).not.toContain(detail);
     }
   }
+});
+
+describe('the pages of what photos were shot with (D129)', () => {
+  const leica = {
+    details: { shot: '12 Sep 2026', camera: 'Leica M6', film: 'Portra 400' },
+    shotWith: { camera: 'leica-m6', film: 'portra-400' },
+  };
+  const nikon = {
+    details: { shot: 'Aug 2025', camera: 'Nikon FE' },
+    shotWith: { camera: 'nikon-fe' },
+  };
+  const photos = [
+    aPhoto('1', { event: cornwall, ...leica }),
+    aPhoto('2', { event: cornwall, ...nikon }),
+    aPhoto('3', { event: iceland, ...leica, rating: 3 }),
+    aPhoto('4', { event: iceland, ...leica }),
+    aPhoto('5'),
+  ];
+  const ticked: Partial<SiteOptions> = { captions: ['camera', 'film'] };
+  const pathsUnder = (folder: string, over: Partial<SiteOptions>) =>
+    files(photos, over)
+      .map((made) => made.path)
+      .filter((path) => path.startsWith(folder));
+
+  test('each camera has a page, and all of them one, only when Camera is ticked', () => {
+    expect(pathsUnder('cameras/', ticked)).toEqual([
+      'cameras/index.html',
+      'cameras/leica-m6.html',
+      'cameras/nikon-fe.html',
+    ]);
+    expect(pathsUnder('films/', ticked)).toEqual([
+      'films/index.html',
+      'films/portra-400.html',
+    ]);
+    // No photo has a lens, and Camera alone unticked takes its pages away.
+    expect(pathsUnder('lenses/', { captions: ['lens'] })).toEqual([]);
+    expect(pathsUnder('cameras/', { captions: ['film'] })).toEqual([]);
+  });
+
+  test('has its photos from every event, the newest event first, each opening its page in its event', () => {
+    const html = file(photos, 'cameras/leica-m6.html', ticked);
+    expect(html).toContain('<title>Leica M6 · Iceland highlights</title>');
+    expect(html).toContain(
+      '<h1>Leica M6</h1><p class="group-meta">3 photos · <a href="index.html">All cameras</a></p>',
+    );
+    expect(
+      [...html.matchAll(/<a href="(\.\.\/events[^"]*)">/g)].map((m) => m[1]),
+    ).toEqual([
+      '../events/iceland/3-F3.html',
+      '../events/iceland/4-F4.html',
+      '../events/cornwall/1-F1.html',
+    ]);
+    expect(html).toContain('alt="Iceland 2026, photo 2 of 2"');
+    expect(html).toContain(
+      '<a class="all-events" href="../index.html">All events</a>',
+    );
+  });
+
+  test('all of them are cards by name, each with its highest rated photo and its count', () => {
+    const html = file(photos, 'cameras/index.html', ticked);
+    expect(html).toContain(
+      '<h1>Cameras</h1><p class="group-meta">2 cameras</p>',
+    );
+    expect(
+      [...html.matchAll(/<h2>([^<]*)<\/h2><p>([^<]*)<\/p>/g)].map((m) => [
+        m[1],
+        m[2],
+      ]),
+    ).toEqual([
+      ['Leica M6', '3 photos'],
+      ['Nikon FE', '1 photo'],
+    ]);
+    expect(html).toContain(
+      '<a href="../cameras/leica-m6.html"><img class="cover" src="../images/3-640.jpg"',
+    );
+    expect(file(photos, 'films/index.html', ticked)).toContain(
+      '<h1>Film stocks</h1><p class="group-meta">1 film stock</p>',
+    );
+  });
+
+  test('a photo’s camera and film stock link to their pages, and its date doesn’t', () => {
+    const html = file(photos, 'events/cornwall/1-F1.html', {
+      captions: ['shot', 'camera', 'film'],
+    });
+    expect(html).toContain('<dt>Date shot</dt><dd>12 Sep 2026</dd>');
+    expect(html).toContain(
+      '<dt>Camera</dt><dd><a href="../../cameras/leica-m6.html">Leica M6</a></dd>',
+    );
+    expect(html).toContain(
+      '<dt>Film stock</dt><dd><a href="../../films/portra-400.html">Portra 400</a></dd>',
+    );
+  });
+
+  test('a camera called Index doesn’t take the place of the page of all cameras', () => {
+    const index = aPhoto('1', {
+      details: { camera: 'Index' },
+      shotWith: { camera: 'index' },
+    });
+    expect(
+      files([index], ticked)
+        .map((made) => made.path)
+        .filter((path) => path.startsWith('cameras/')),
+    ).toEqual(['cameras/index.html', 'cameras/_index.html']);
+  });
 });
 
 test('sets a photo’s shape in the stylesheet, once for each shape', () => {

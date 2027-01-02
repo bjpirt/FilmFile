@@ -31,6 +31,7 @@ function aPhoto(name: string, roll: GroupLabel, event?: GroupLabel): SitePhoto {
     roll,
     ...(event === undefined ? {} : { event }),
     details: {},
+    shotWith: {},
   };
 }
 

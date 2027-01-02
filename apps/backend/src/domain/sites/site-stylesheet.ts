@@ -127,6 +127,7 @@ a:hover {
   opacity: 0.85;
 }
 
+.card h2,
 .card h3 {
   font-size: 1.0625rem;
   font-weight: 700;
@@ -187,6 +188,14 @@ h1 {
 .group-meta {
   font-size: 0.875rem;
   margin: 0;
+}
+
+/* Links among words, seen to be links without pointing at them (D129). */
+.frame-details a,
+.group-meta a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
 /* A frame's way back to its event. */

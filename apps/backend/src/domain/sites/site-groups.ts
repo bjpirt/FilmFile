@@ -1,4 +1,5 @@
 import { groupPhotos } from './group-photos.ts';
+import { byRating } from './by-rating.ts';
 import type { SiteOptions } from './site-options.ts';
 import type { GroupLabel, SitePhoto } from './site-photo.ts';
 import { yearAndMonth } from './year-and-month.ts';
@@ -114,9 +115,7 @@ export function siteGroups(photos: readonly SitePhoto[]): SiteGroup[] {
     label,
     path: `events/${label.file}.html`,
     photos: inIt,
-    best: [...inIt]
-      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-      .slice(0, 3),
+    best: byRating(inIt).slice(0, 3),
     ...rest,
   }));
 }

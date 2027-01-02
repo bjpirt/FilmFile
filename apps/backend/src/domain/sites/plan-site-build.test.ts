@@ -34,6 +34,7 @@ function aPhoto(name: string, hash = 'a', title = ''): SitePhoto {
     rating: null,
     roll: { key: 'r', heading: 'Roll', file: 'r' },
     details: title === '' ? {} : { title },
+    shotWith: {},
   };
 }
 
@@ -64,6 +65,7 @@ test('the same frames, words and options are up to date and need nothing made', 
 test('does not mistake the order of a photo’s fields for a change', () => {
   const photo = aPhoto('1', 'a', 'Beach');
   const shuffled: SitePhoto = {
+    shotWith: photo.shotWith,
     details: photo.details,
     roll: photo.roll,
     rating: photo.rating,

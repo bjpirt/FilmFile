@@ -31,7 +31,18 @@ const manifest: SiteManifest = {
         detail: '2026',
         file: 'iceland',
       },
-      details: { title: 'Black beach', shot: '12 Sep 2026' },
+      details: {
+        title: 'Black beach',
+        shot: '12 Sep 2026',
+        camera: 'Leica M6',
+        lens: 'Summicron 50',
+        film: 'Portra 400',
+      },
+      shotWith: {
+        camera: 'leica-m6',
+        lens: 'summicron-50',
+        film: 'portra-400',
+      },
     },
   ],
 };

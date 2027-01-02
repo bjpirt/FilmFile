@@ -321,6 +321,11 @@ export class BuildSite {
           ...(lens === undefined ? {} : { lens: lensLabel(lens) }),
           ...(film === undefined ? {} : { film: filmStockLabel(film) }),
         },
+        shotWith: {
+          ...(camera === undefined ? {} : { camera: camera.slug }),
+          ...(lens === undefined ? {} : { lens: lens.slug }),
+          ...(film === undefined ? {} : { film: film.slug }),
+        },
       });
     }
     return { photos, jobs, leftOut };

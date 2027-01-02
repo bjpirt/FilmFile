@@ -54,6 +54,14 @@ const storedManifest = z.object({
         lens: z.string().optional(),
         film: z.string().optional(),
       }),
+      // Not in a site.json from before these had pages (FF-251).
+      shotWith: z
+        .object({
+          camera: z.string().optional(),
+          lens: z.string().optional(),
+          film: z.string().optional(),
+        })
+        .default({}),
     }),
   ),
 });
@@ -99,6 +107,17 @@ export function parseSiteManifestFile(text: string): SiteManifest {
         ...(photo.details.film === undefined
           ? {}
           : { film: photo.details.film }),
+      },
+      shotWith: {
+        ...(photo.shotWith.camera === undefined
+          ? {}
+          : { camera: photo.shotWith.camera }),
+        ...(photo.shotWith.lens === undefined
+          ? {}
+          : { lens: photo.shotWith.lens }),
+        ...(photo.shotWith.film === undefined
+          ? {}
+          : { film: photo.shotWith.film }),
       },
     })),
   };

@@ -22,6 +22,7 @@ function aPhoto(n: number, details: PhotoDetails, inEvent: boolean): SitePhoto {
     roll: { key: 'r', heading: '2026-004 Westfjords', file: 'r' },
     ...(inEvent ? { event: iceland } : {}),
     details,
+    shotWith: {},
   };
 }
 

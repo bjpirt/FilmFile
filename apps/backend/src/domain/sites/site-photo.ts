@@ -30,6 +30,16 @@ export interface PhotoDetails {
   readonly film?: string;
 }
 
+/**
+ * The slugs of what a photo was shot with, each naming its page on the site
+ * (D129); present whenever the detail of the same name is.
+ */
+export interface ShotWith {
+  readonly camera?: string;
+  readonly lens?: string;
+  readonly film?: string;
+}
+
 /** A frame as the site shows it. */
 export interface SitePhoto {
   readonly frame: FrameId;
@@ -46,4 +56,5 @@ export interface SitePhoto {
   /** Absent when the frame is in no event. */
   readonly event?: GroupLabel;
   readonly details: PhotoDetails;
+  readonly shotWith: ShotWith;
 }

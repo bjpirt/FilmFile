@@ -1,5 +1,6 @@
 import { escapeHtml } from './escape-html.ts';
 import { photoName } from './photo-name.ts';
+import { shotWithPath } from './shot-with.ts';
 import type { SiteGroup } from './site-groups.ts';
 import type { CaptionField, SiteOptions } from './site-options.ts';
 import { allEventsLink, sitePageShell, tabTitle } from './site-page-shell.ts';
@@ -43,6 +44,22 @@ const detailLabels: readonly (readonly [CaptionField, string])[] = [
   ['film', 'Film stock'],
 ];
 
+/** A camera, lens or film stock leads to its page (D129); a date is only words. */
+function linked(
+  photo: SitePhoto,
+  field: CaptionField,
+  text: string,
+  options: SiteOptions,
+): string {
+  const path =
+    field === 'title' || field === 'shot'
+      ? undefined
+      : shotWithPath(photo, field, options);
+  return path === undefined
+    ? escapeHtml(text)
+    : `<a href="${escapeHtml(root + path)}">${escapeHtml(text)}</a>`;
+}
+
 /**
  * The details chosen for the site, always shown, each a label over its
  * value; the date shot is among them only when there's no title line for it.
@@ -56,7 +73,9 @@ function detailsHtml(
     const text = chosen(photo, options, field);
     return text === undefined || (field === 'shot' && withCaption)
       ? []
-      : [`<div><dt>${label}</dt><dd>${escapeHtml(text)}</dd></div>`];
+      : [
+          `<div><dt>${label}</dt><dd>${linked(photo, field, text, options)}</dd></div>`,
+        ];
   });
   return items.length === 0
     ? ''
