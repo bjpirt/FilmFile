@@ -28,6 +28,8 @@ export function sitePageShell(page: {
   /** Anything on the header's other side, such as the home page's counts. */
   readonly aside?: string;
   readonly body: string;
+  /** Anything more in the head, such as a frame page's first script. */
+  readonly head?: string;
   /** Anything after the page, such as a frame page's script. */
   readonly after?: string;
 }): string {
@@ -47,7 +49,7 @@ export function sitePageShell(page: {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(page.title)}</title>
 <link rel="stylesheet" href="${page.root}assets/site.css">
-</head>
+${page.head ?? ''}</head>
 <body>
 <header class="site-header">${name}${page.aside ?? ''}</header>
 <main class="page">

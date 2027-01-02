@@ -389,6 +389,12 @@ h1 {
   margin: 0;
 }
 
+/* The notice is at the page's foot; here it's for a phone or tablet. */
+.frame-notice,
+.only-notice {
+  display: none;
+}
+
 .caption span {
   color: var(--text-muted);
 }
@@ -482,6 +488,140 @@ h1 {
   .step.next {
     left: auto;
     right: var(--space-2);
+  }
+}
+
+/* A frame's page on a phone or tablet (D128): only the photo, as large as the
+   screen allows, with the way back, Previous, Next and the details over it. */
+@media (hover: none) and (pointer: coarse) {
+  .filmstrip,
+  .site-header:has(~ .page .frame-stage),
+  .site-foot:has(~ script) {
+    display: none;
+  }
+
+  .frame-stage {
+    cursor: pointer;
+    height: 100vh;
+    height: 100dvh;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    position: fixed;
+    touch-action: manipulation;
+  }
+
+  .frame-figure,
+  .frame-photo {
+    display: contents;
+  }
+
+  .frame-stage img {
+    height: 100%;
+    max-height: none;
+    object-fit: contain;
+    width: 100%;
+  }
+
+  /* See-through, and still easy to read over a black photo. */
+  .frame-bar,
+  .frame-info,
+  .step {
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    background: rgb(255 255 255 / 75%);
+    color: var(--text);
+    opacity: 1;
+    transition: opacity 0.3s;
+    z-index: 1;
+  }
+
+  .frame-bar {
+    inset: 0 0 auto;
+    padding: 0 var(--space-4);
+    position: fixed;
+  }
+
+  .frame-bar .back,
+  .frame-bar .place {
+    color: var(--text);
+    padding-block: var(--space-3);
+  }
+
+  .frame-info,
+  .frame-info.only-notice {
+    contain: none;
+    cursor: auto;
+    display: flex;
+    inset: auto 0 0;
+    margin: 0;
+    max-height: 50vh;
+    max-height: 50dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: var(--space-3) var(--space-4);
+    position: fixed;
+  }
+
+  .caption span,
+  .frame-details dt,
+  .frame-notice {
+    color: #333333;
+  }
+
+  .frame-details {
+    margin-top: 0;
+  }
+
+  .caption + .frame-details {
+    margin-top: var(--space-3);
+  }
+
+  .frame-details dd {
+    margin-top: 0;
+  }
+
+  .frame-notice {
+    display: block;
+    flex-basis: 100%;
+    font-size: 0.8125rem;
+    margin: var(--space-3) 0 0;
+  }
+
+  .only-notice .frame-notice {
+    margin: 0;
+  }
+
+  .step {
+    font-size: 2rem;
+    min-width: 1.25rem;
+    padding: var(--space-3);
+    text-align: center;
+  }
+
+  .step.previous {
+    left: 0;
+    right: auto;
+  }
+
+  .step.next {
+    left: auto;
+    right: 0;
+  }
+
+  [data-details='hidden'] .frame-bar,
+  [data-details='hidden'] .frame-info,
+  [data-details='hidden'] .step {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: reduce) {
+  .frame-bar,
+  .frame-info,
+  .step {
+    transition: none;
   }
 }
 `;

@@ -85,6 +85,7 @@ describe('the files', () => {
       'events/_no-event-2026/2-F2.html',
       'assets/site.css',
       'assets/site.js',
+      'assets/details.js',
     ]);
   });
 
@@ -93,6 +94,7 @@ describe('the files', () => {
       'index.html',
       'assets/site.css',
       'assets/site.js',
+      'assets/details.js',
     ]);
     expect(file([], 'index.html')).toContain(noPhotosText);
   });
@@ -514,6 +516,30 @@ describe('a frame’s page', () => {
       framePage('1', [aPhoto('1', { details: { shot: '12 Sep 2026' } })]),
     ).toMatch(
       /<figure class="frame-figure"><div class="frame-photo"><img [^>]*><\/div><\/figure>/,
+    );
+  });
+
+  test('has the script that says whether the details are showing, before anything is drawn (D128)', () => {
+    const html = framePage('2');
+    expect(html.indexOf('<script src="../../assets/details.js">')).toBeLessThan(
+      html.indexOf('</head>'),
+    );
+    expect(html).toContain('<script src="../../assets/details.js">');
+  });
+
+  test('has the copyright notice with the details, for a phone, and marked when it’s alone there (D128)', () => {
+    const copyright = '© Ben & Co';
+    expect(framePage('2', three, { copyright })).toContain(
+      '<figcaption class="frame-info only-notice"><p class="frame-notice">© Ben &amp; Co</p></figcaption>',
+    );
+    const withCamera = [aPhoto('1', { details: { camera: 'Leica M6' } })];
+    expect(
+      file(withCamera, 'events/_no-event/1-F1.html', {
+        copyright,
+        captions: ['camera'],
+      }),
+    ).toContain(
+      '<figcaption class="frame-info"><dl class="frame-details"><div><dt>Camera</dt><dd>Leica M6</dd></div></dl><p class="frame-notice">© Ben &amp; Co</p></figcaption>',
     );
   });
 

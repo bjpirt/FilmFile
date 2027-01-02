@@ -100,8 +100,9 @@ function filmstripHtml(
  * A frame's own page, like the app's frame view (D105, D107): a way back to
  * its event and its place there, a filmstrip of the event's frames, the photo
  * large between Previous and Next, its title (when it has one) and its other
- * details under it. Every link works without the script, which adds keys and
- * swiping.
+ * details under it. On a phone or tablet the photo fills the screen with the
+ * rest over it (D128), which the stylesheet does. Every link works without the
+ * scripts, which add keys, swiping and hiding what's over the photo.
  */
 export function renderFramePage(
   group: SiteGroup,
@@ -119,10 +120,16 @@ export function renderFramePage(
   const name = photoName(group, index, options);
   const caption = captionHtml(photo, options);
   const details = detailsHtml(photo, options, caption !== '');
-  const info =
-    caption === '' && details === ''
+  // The page's foot isn't shown over a phone's photo, so the notice is here too.
+  const notice =
+    options.copyright === ''
       ? ''
-      : `<figcaption class="frame-info">${caption}${details}</figcaption>`;
+      : `<p class="frame-notice">${escapeHtml(options.copyright)}</p>`;
+  const words = caption + details;
+  const info =
+    words + notice === ''
+      ? ''
+      : `<figcaption class="frame-info${words === '' ? ' only-notice' : ''}">${words}${notice}</figcaption>`;
   return sitePageShell({
     title: tabTitle(name, options.title),
     siteName: options.title,
@@ -135,6 +142,7 @@ ${filmstripHtml(group, photo, options)}
 <div class="frame-stage">
 <figure class="frame-figure"><div class="frame-photo">${stepHtml(group.photos[index - 1], 'previous')}<img src="${image(widest.src)}" srcset="${srcset}" sizes="100vw" width="${String(photo.width)}" height="${String(photo.height)}" alt="${escapeHtml(name)}">${stepHtml(group.photos[index + 1], 'next')}</div>${info}</figure>
 </div>`,
+    head: `<script src="${root}assets/details.js"></script>\n`,
     after: `<script src="${root}assets/site.js"></script>\n`,
   });
 }

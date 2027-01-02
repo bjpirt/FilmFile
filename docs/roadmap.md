@@ -235,7 +235,6 @@ Getting frames out as files, simplest first, all through one Export dialog (D97)
 
 A site is a saved description of which frames to share (a selection of frames, shared with exports, D93) and how to present them, built whenever you like into a self-contained static website in `Sites/<site>/`, always from the archive as it is, and made again only where something changed (D91, D92). It comes after exports (group 12), whose image rendering it shares. Putting a built site on the web is a separate step.
 
-- [ ] [FF-249 A site's photos full screen on a phone or tablet](tasks/FF-249.md): only the photo, as large as the screen allows, with a tap for the rest.
 - [ ] [FF-250 A better-looking nav for a site](tasks/FF-250.md): designs drawn to choose from, then the one chosen built.
 - [ ] [FF-251 A site's pages for a camera, lens or film stock](tasks/FF-251.md): everything shot with each, reached from a photo's details.
 - [ ] [later] [FF-253 A larger image for a site's photos](tasks/FF-253.md): about 2560 pixels, if 1600 looks soft on a tablet.
@@ -243,6 +242,7 @@ A site is a saved description of which frames to share (a selection of frames, s
 - [ ] [later] [FF-200 Publish a site to S3](tasks/FF-200.md): the same, to an S3 bucket.
 - [ ] [later] [FF-186 The site's design as a template](tasks/FF-186.md): the built-in site design moved into Liquid template files, given a documented set of data.
 - [ ] [later] [FF-187 Use your own site template](tasks/FF-187.md): build a site with a template of your own, chosen on its page.
+- [x] [FF-249 A site's photos full screen on a phone or tablet](tasks/FF-249.md)
 - [x] [FF-252 Keep unticked details off a site](tasks/FF-252.md)
 - [x] [FF-234 The site page's Publish section](tasks/FF-234.md)
 - [x] [FF-236 Cloudflare in Settings](tasks/FF-236.md)

@@ -6,6 +6,7 @@ import { eventSections } from './event-sections.ts';
 import { siteGroups, type SiteGroup } from './site-groups.ts';
 import type { SiteOptions } from './site-options.ts';
 import type { SitePhoto } from './site-photo.ts';
+import { siteDetailsScript } from './site-details-script.ts';
 import { siteScript } from './site-script.ts';
 import { siteStylesheet } from './site-stylesheet.ts';
 
@@ -31,7 +32,7 @@ function stylesheetFor(photos: readonly SitePhoto[]): string {
 /**
  * The files of a site that are text (the images are made apart, and
  * `site.json` is its manifest's): the home page (D107), a page for each event
- * and for each frame in it (D105), the stylesheet and the script.
+ * and for each frame in it (D105), the stylesheet and the scripts.
  * The same inputs make byte-identical files.
  */
 export function renderSite(
@@ -59,5 +60,6 @@ export function renderSite(
     ]),
     { path: 'assets/site.css', content: stylesheetFor(photos) },
     { path: 'assets/site.js', content: siteScript },
+    { path: 'assets/details.js', content: siteDetailsScript },
   ];
 }
