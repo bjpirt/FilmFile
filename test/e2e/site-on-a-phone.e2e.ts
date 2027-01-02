@@ -49,7 +49,7 @@ test('look at a site on a phone and a tablet: a photo fills the screen, with its
     newCamera: { make: 'Leica', model: 'M6' },
     scans: fixtureSets.headToTail,
   });
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await page.goto('/sites');
   await page.getByRole('button', { name: 'New site' }).click();
   await page.getByLabel('Name').fill('Skye');
   await page.getByRole('button', { name: 'Add site' }).click();
