@@ -206,7 +206,7 @@ export function useEventFrames(
   const frames = inEvent.filter(
     ({ frame }) => showHidden || !frame.hidden || frame.id === keep,
   );
-  const groups: FrameGroup[] = (() => {
+  const groups = (() => {
     switch (group) {
       case 'none':
         return [{ title: undefined, frames }];
