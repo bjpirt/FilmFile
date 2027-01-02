@@ -1,7 +1,5 @@
-import { rollsLink } from './rolls/rolls-address.ts';
 import type { ApiClient } from '@filmfile/contracts/client';
 import { SettingsPage } from './settings/settings-page.tsx';
-import { SyncStatusButton } from './sync/sync-status-button.tsx';
 import { SetUpPage } from './settings/set-up-page.tsx';
 import { useSettings, type ReadSettings } from './settings/use-settings.ts';
 import { EventPage } from './events/event-page.tsx';
@@ -13,12 +11,10 @@ import { NewRollPage } from './rolls/new-roll-page.tsx';
 import { RollPage } from './rolls/roll-page.tsx';
 import { SitePage } from './sites/site-page.tsx';
 import { SitesPage } from './sites/sites-page.tsx';
-import { useState } from 'react';
 import { RollsPage } from './rolls/rolls-page.tsx';
-import {
-  rememberBrowseOpen,
-  rememberedBrowseOpen,
-} from './rolls/view-preference.ts';
+import { SidebarButton } from './sidebar/sidebar-button.tsx';
+import { Sidebar } from './sidebar/sidebar.tsx';
+import { useSidebarShown } from './sidebar/use-sidebar-shown.ts';
 import { Link, usePath } from './routing.tsx';
 
 const rollPath = /^\/rolls\/([0-9A-HJKMNP-TV-Z]{26})$/;
@@ -32,19 +28,17 @@ const eventFramePath =
 function Page({
   api,
   path,
-  browseOpen,
   settings,
 }: {
   readonly api: ApiClient;
   readonly path: string;
-  readonly browseOpen: boolean;
   readonly settings: ReadSettings;
 }) {
   if (path === '/settings') {
     return <SettingsPage api={api} read={settings} />;
   }
   if (path === '/') {
-    return <RollsPage api={api} browseOpen={browseOpen} />;
+    return <RollsPage api={api} />;
   }
   if (path === '/events') {
     return <EventsPage api={api} />;
@@ -89,118 +83,61 @@ function Page({
   );
 }
 
-/** Opens and closes the browse panel: a panel icon, named for what it will do. */
-function BrowseToggle({
-  open,
-  toggle,
-}: {
-  readonly open: boolean;
-  readonly toggle: () => void;
-}) {
-  const label = open ? 'Hide the browse panel' : 'Show the browse panel';
-  return (
-    <button
-      type="button"
-      className="icon-button"
-      aria-label={label}
-      title={label}
-      aria-expanded={open}
-      aria-controls="browse"
-      onClick={toggle}
-    >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-        <line x1="9" y1="4" x2="9" y2="20" />
-      </svg>
-    </button>
-  );
-}
-
 export function App({ api }: { readonly api: ApiClient }) {
   const path = usePath();
-  const [browseOpen, setBrowseOpen] = useState(rememberedBrowseOpen);
   const settings = useSettings(api);
+  const sidebar = useSidebarShown();
 
   // Nothing but setting up until FilmFile is set up (D43).
   if (settings.data === undefined || settings.data === null) {
     return (
-      <>
-        <header className="app-header">
-          <div className="app-brand">
-            <span className="browse-toggle-space" />
-            <span className="app-name">FilmFile</span>
-          </div>
-        </header>
-        <main className="page">
-          {settings.isPending ? (
-            <p>Loading…</p>
-          ) : settings.isError ? (
-            <p>Couldn't load the settings. Is the service running?</p>
-          ) : (
-            <SetUpPage api={api} />
-          )}
-        </main>
-      </>
+      <main className="page">
+        {settings.isPending ? (
+          <p>Loading…</p>
+        ) : settings.isError ? (
+          <p>Couldn't load the settings. Is the service running?</p>
+        ) : (
+          <SetUpPage api={api} />
+        )}
+      </main>
     );
   }
 
   return (
-    <>
-      <header className="app-header">
-        <div className="app-brand">
-          {path === '/' ? (
-            <BrowseToggle
-              open={browseOpen}
-              toggle={() => {
-                rememberBrowseOpen(!browseOpen);
-                setBrowseOpen(!browseOpen);
-              }}
-            />
-          ) : (
-            // Where the browse panel's button is on the rolls page, so the name doesn't move.
-            <span className="browse-toggle-space" />
-          )}
-          <Link to="/" className="app-name">
-            FilmFile
-          </Link>
-        </div>
-        <nav aria-label="Main">
-          <Link
-            to={rollsLink()}
-            current={path === '/' || path.startsWith('/rolls/')}
-          >
-            Rolls
-          </Link>
-          <Link to="/events" current={path.startsWith('/events')}>
-            Events
-          </Link>
-          <Link to="/sites" current={path.startsWith('/sites')}>
-            Sites
-          </Link>
-          <Link to="/settings" current={path === '/settings'}>
-            Settings
-          </Link>
-        </nav>
-        <SyncStatusButton api={api} />
-      </header>
-      <main className="page">
-        <Page
+    <div className="app">
+      {sidebar.shown && (
+        <Sidebar
           api={api}
-          path={path}
-          browseOpen={browseOpen}
-          settings={settings.data}
+          over={sidebar.over}
+          chosen={sidebar.close}
+          button={
+            <SidebarButton
+              shown
+              focused={sidebar.byHand}
+              toggle={sidebar.toggle}
+            />
+          }
         />
+      )}
+      {sidebar.over && (
+        // A click on the page closes the sidebar, and does nothing else.
+        <div className="behind-sidebar" onClick={sidebar.close} />
+      )}
+      <main
+        className={
+          sidebar.shown && !sidebar.over ? 'page' : 'page sidebar-hidden'
+        }
+        inert={sidebar.over}
+      >
+        {(!sidebar.shown || sidebar.over) && (
+          <SidebarButton
+            shown={false}
+            focused={sidebar.byHand && !sidebar.over}
+            toggle={sidebar.toggle}
+          />
+        )}
+        <Page api={api} path={path} settings={settings.data} />
       </main>
-    </>
+    </div>
   );
 }

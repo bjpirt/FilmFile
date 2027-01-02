@@ -99,6 +99,19 @@ test.each([
     },
     '/?group=event',
   ],
+  [
+    '?year=none',
+    {
+      view: undefined,
+      group: 'none',
+      sort: 'number',
+      year: 'none',
+      camera: undefined,
+      film: undefined,
+      lens: undefined,
+    },
+    '/?year=none',
+  ],
 ] as const)(
   'reads %j and writes it back the same',
   (search, address, written) => {

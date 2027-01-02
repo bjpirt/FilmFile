@@ -1,13 +1,9 @@
 import type { ApiClient } from '@filmfile/contracts/client';
 import type { Roll } from '@filmfile/contracts/rolls';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRef, useState } from 'react';
-
-/** A roll as read, with the version a change to it is sent against. */
-interface ReadRoll {
-  readonly roll: Roll;
-  readonly etag: string;
-}
+import { useState } from 'react';
+import type { ReadRoll } from './keep-roll.ts';
+import { saveInTurn } from './save-in-turn.ts';
 
 /** What a thumbnail changes on a frame: its rating, or whether it's hidden. */
 type Change = { readonly rating: number | null } | { readonly hidden: boolean };
@@ -32,7 +28,6 @@ function withChange(roll: Roll, frameId: string, change: Change): Roll {
 export function useRateFrame(api: ApiClient) {
   const queryClient = useQueryClient();
   const [problem, setProblem] = useState<string | undefined>(undefined);
-  const queues = useRef(new Map<string, Promise<void>>());
 
   function show(rollId: string, frameId: string, change: Change) {
     queryClient.setQueryData<ReadRoll>(['rolls', rollId], (read) =>
@@ -129,10 +124,9 @@ export function useRateFrame(api: ApiClient) {
   ) {
     setProblem(undefined);
     show(rollId, frameId, now);
-    const queued = (queues.current.get(rollId) ?? Promise.resolve()).then(() =>
+    void saveInTurn(queryClient, rollId, () =>
       save(rollId, frameId, now, previous, what),
     );
-    queues.current.set(rollId, queued);
   }
 
   /** Rates the frame (null clears it), from the rating it shows now. */

@@ -1,3 +1,4 @@
+import { noDate, type RollsFilter } from './rolls-filter.ts';
 import type { RollsView } from './view-preference.ts';
 
 export type Grouping = 'none' | 'year' | 'event' | 'camera' | 'film' | 'lens';
@@ -26,18 +27,11 @@ export function isGrouping(value: string | null): value is Grouping {
 export type Sorting = 'number' | 'shot';
 
 /** What the rolls page shows, kept in its address so reload, back and bookmarks keep it (D23). */
-export interface RollsAddress {
+export interface RollsAddress extends RollsFilter {
   /** Undefined until chosen, so the view remembered in the browser applies. */
   readonly view: RollsView | undefined;
   readonly group: Grouping;
   readonly sort: Sorting;
-  readonly year: string | undefined;
-  /** The slug of the camera the rolls shown were shot on. */
-  readonly camera: string | undefined;
-  /** The slug of the film stock the rolls shown are. */
-  readonly film: string | undefined;
-  /** The slug of the lens the rolls shown were shot with. */
-  readonly lens: string | undefined;
 }
 
 export function readAddress(search: string): RollsAddress {
@@ -49,7 +43,10 @@ export function readAddress(search: string): RollsAddress {
     view: view === 'grid' || view === 'list' ? view : undefined,
     group: isGrouping(group) ? group : 'none',
     sort: params.get('sort') === 'shot' ? 'shot' : 'number',
-    year: year !== null && /^\d{4}$/.test(year) ? year : undefined,
+    year:
+      year !== null && (year === noDate || /^\d{4}$/.test(year))
+        ? year
+        : undefined,
     camera: slugIn(params.get('camera')),
     film: slugIn(params.get('film')),
     lens: slugIn(params.get('lens')),
@@ -107,4 +104,9 @@ export function rollsLink(): string {
   } catch {
     return '/';
   }
+}
+
+/** What the rolls page showed last, or the plain list. */
+export function rememberedAddress(): RollsAddress {
+  return readAddress(rollsLink().slice(1));
 }

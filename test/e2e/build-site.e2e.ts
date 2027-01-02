@@ -1,6 +1,6 @@
 import { fixtureSets } from '../../apps/backend/test/support/lab-scans.ts';
 import { expect, test } from './support/isolated-test.ts';
-import { createRoll } from './support/journeys.ts';
+import { createRoll, goTo } from './support/journeys.ts';
 
 test('build a site: make one of two rolls’ frames, build it, open it in the browser, find an event under its year, its photos and a frame’s page, and no rolls, then change it, build again, rebuild from scratch and rebuild its pages only (D92, D107, FF-191, FF-193)', async ({
   page,
@@ -14,7 +14,7 @@ test('build a site: make one of two rolls’ frames, build it, open it in the br
   });
   await createRoll(page, '2026-054', { scans: fixtureSets.headToTail });
 
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await goTo(page, 'Sites', 'All sites');
   await page.getByRole('button', { name: 'New site' }).click();
   await page.getByLabel('Name').fill('Iceland');
   await page.getByRole('button', { name: 'Add site' }).click();

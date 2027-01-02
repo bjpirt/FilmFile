@@ -1,3 +1,4 @@
+import { reloadRoll } from './reload-roll.ts';
 import { rollsLink } from './rolls-address.ts';
 import type { ApiClient } from '@filmfile/contracts/client';
 import type { Frame, Roll } from '@filmfile/contracts/rolls';
@@ -318,7 +319,7 @@ export function RollPage({
     }
     setSelection(noSelection);
     // The rolls list counts frames too.
-    await queryClient.invalidateQueries({ queryKey: ['rolls'] });
+    await reloadRoll(queryClient, rollId);
   }
 
   /** Gives the selected frames the same details of their own (U16), in one save. */
@@ -345,7 +346,7 @@ export function RollPage({
       return "Couldn't set it. Is the service running?";
     }
     // The rolls list and event pages show frames' details too.
-    await queryClient.invalidateQueries({ queryKey: ['rolls'] });
+    await reloadRoll(queryClient, rollId);
     return undefined;
   }
 
@@ -374,7 +375,7 @@ export function RollPage({
       return;
     }
     // The rolls list counts frames too.
-    await queryClient.invalidateQueries({ queryKey: ['rolls'] });
+    await reloadRoll(queryClient, rollId);
   }
 
   /** Deletes the roll, frames and all, into the archive's deleted folder (D38), then opens the rolls page. */
@@ -501,7 +502,7 @@ export function RollPage({
       return "Couldn't save the details. Is the service running?";
     }
     // The rolls list shows the details too.
-    await queryClient.invalidateQueries({ queryKey: ['rolls'] });
+    await reloadRoll(queryClient, rollId);
     setEditingDetails(false);
     return undefined;
   }
@@ -529,7 +530,7 @@ export function RollPage({
         setFiledSaveFailed(true);
         return;
       }
-      await queryClient.invalidateQueries({ queryKey: ['rolls'] });
+      await reloadRoll(queryClient, rollId);
       setConfirmingUnfile(false);
     } finally {
       setFiledSaving(false);

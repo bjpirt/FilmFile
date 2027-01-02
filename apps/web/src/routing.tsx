@@ -43,6 +43,7 @@ export function Link({
   className,
   current = false,
   replace = false,
+  title,
   'aria-label': label,
   'aria-current': marked,
 }: {
@@ -53,6 +54,8 @@ export function Link({
   readonly current?: boolean;
   /** Goes there in place of the current history entry, as stepping through frames does. */
   readonly replace?: boolean;
+  /** Shown on hover, for a link that's only an icon. */
+  readonly title?: string;
   readonly 'aria-label'?: string;
   readonly 'aria-current'?: 'true';
 }) {
@@ -62,6 +65,7 @@ export function Link({
       className={className}
       aria-current={current ? 'page' : marked}
       aria-label={label}
+      title={title}
       onClick={(event) => {
         // Let the browser handle new-tab and new-window clicks.
         if (

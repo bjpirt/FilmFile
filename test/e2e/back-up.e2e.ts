@@ -10,7 +10,7 @@ import {
   deleteFrame,
 } from './support/journeys.ts';
 
-test('back up the library: set the Cloudflare account and a bucket, stop the first sync part-way and carry it on, change the copyright and sync only what changed, sync from the header, then copy a renumbered frame and remove what was emptied from deleted/ (FF-225, FF-226, FF-241, FF-238)', async ({
+test('back up the library: set the Cloudflare account and a bucket, stop the first sync part-way and carry it on, change the copyright and sync only what changed, sync from the sidebar, then copy a renumbered frame and remove what was emptied from deleted/ (FF-225, FF-226, FF-241, FF-238)', async ({
   page,
 }) => {
   await createRoll(page, '2026-081', { scans: fixtureSets.headToTail });
@@ -80,17 +80,17 @@ test('back up the library: set the Cloudflare account and a bucket, stop the fir
     timeout: 30_000,
   });
 
-  // From any page, the header says how the backup stands and syncs (FF-226).
+  // From any page, the sidebar says how the backup stands and syncs (FF-226).
   await page.goto('/events');
-  const header = page.getByRole('banner');
-  await header.getByRole('button', { name: 'Synced just now' }).click();
+  const foot = page.getByRole('banner');
+  await foot.getByRole('button', { name: 'Synced just now' }).click();
   const panel = page.getByRole('dialog', { name: 'Sync' });
   await panel.getByRole('button', { name: 'Sync' }).click();
   await expect(panel.getByText('Nothing had changed.')).toBeVisible({
     timeout: 30_000,
   });
   await expect(
-    header.getByRole('button', { name: 'Synced just now' }),
+    foot.getByRole('button', { name: 'Synced just now' }),
   ).toBeVisible();
 
   // A renumbered frame is copied inside the bucket, not uploaded again (FF-238).
@@ -116,7 +116,7 @@ test('back up the library: set the Cloudflare account and a bucket, stop the fir
       /^This sync will also remove \d+ files? from the backup that are no longer in the library \(.+\)\.$/,
     ),
   ).toBeVisible({ timeout: 30_000 });
-  await expect(header.getByRole('button', { name: 'Waiting…' })).toBeVisible();
+  await expect(foot.getByRole('button', { name: 'Waiting…' })).toBeVisible();
   await sync.getByRole('button', { name: 'Remove them' }).click();
   await expect(
     sync.getByText(/removed \d+ files? from the backup\.$/),

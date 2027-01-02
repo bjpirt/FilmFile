@@ -9,6 +9,7 @@ function nothing(): void {
 const actions = {
   openFolder: nothing,
   showFolder: nothing,
+  settings: nothing,
   about: nothing,
   openGitHub: nothing,
 };
@@ -31,9 +32,11 @@ function itemsOf(
 describe('on a Mac', () => {
   const menu = appMenu('darwin', actions);
 
-  test('the app menu has About FilmFile first, then the standard items', () => {
+  test('the app menu has About FilmFile first, then Settings…, then the standard items', () => {
     expect(itemsOf(menu, 'FilmFile')).toEqual([
       'About FilmFile',
+      '---',
+      'Settings…',
       '---',
       'services',
       '---',
@@ -42,6 +45,15 @@ describe('on a Mac', () => {
       'unhide',
       '---',
       'quit',
+    ]);
+  });
+
+  test('File has no Settings…', () => {
+    expect(itemsOf(menu, 'File')).toEqual([
+      'Open FilmFile Folder…',
+      'Show FilmFile Folder in Finder',
+      '---',
+      'close',
     ]);
   });
 
@@ -63,6 +75,17 @@ describe.each(['win32', 'linux'] as const)('on %s', (platform) => {
     ]);
   });
 
+  test('File has Settings…', () => {
+    expect(itemsOf(menu, 'File')).toEqual([
+      'Open FilmFile Folder…',
+      'Show FilmFile Folder',
+      '---',
+      'Settings…',
+      '---',
+      'quit',
+    ]);
+  });
+
   test('Help has FilmFile on GitHub, then About FilmFile', () => {
     expect(itemsOf(menu, 'help')).toEqual([
       'FilmFile on GitHub',
@@ -73,16 +96,23 @@ describe.each(['win32', 'linux'] as const)('on %s', (platform) => {
 });
 
 test.each(['darwin', 'linux'] as const)(
-  'on %s, About FilmFile and FilmFile on GitHub do what they say',
+  'on %s, Settings…, About FilmFile and FilmFile on GitHub do what they say',
   (platform) => {
     const about = () => undefined;
     const openGitHub = () => undefined;
-    const items = appMenu(platform, { ...actions, about, openGitHub }).flatMap(
-      (item) => (Array.isArray(item.submenu) ? item.submenu : []),
-    );
-    const clickOf = (id: string) =>
-      items.find((item: MenuItemConstructorOptions) => item.id === id)?.click;
+    const settings = () => undefined;
+    const items = appMenu(platform, {
+      ...actions,
+      about,
+      openGitHub,
+      settings,
+    }).flatMap((item) => (Array.isArray(item.submenu) ? item.submenu : []));
+    const withId = (id: string) =>
+      items.find((item: MenuItemConstructorOptions) => item.id === id);
+    const clickOf = (id: string) => withId(id)?.click;
 
+    expect(clickOf('settings')).toBe(settings);
+    expect(withId('settings')?.accelerator).toBe('CmdOrCtrl+,');
     expect(clickOf('about')).toBe(about);
     expect(clickOf('github')).toBe(openGitHub);
   },

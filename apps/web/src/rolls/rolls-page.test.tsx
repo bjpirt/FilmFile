@@ -4,6 +4,7 @@ import type { Event } from '@filmfile/contracts/events';
 import type { Roll } from '@filmfile/contracts/rolls';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -19,6 +20,7 @@ import {
   setUpSettings,
   type FakeArchive,
 } from '../testing/fake-archive.ts';
+import { navigate } from '../routing.tsx';
 import { RollsPage } from './rolls-page.tsx';
 
 afterEach(() => {
@@ -48,16 +50,13 @@ function aRollOf(roll: string, frames: number): Roll {
   });
 }
 
-function renderPage(
-  archive: FakeArchive,
-  { browseOpen = true }: { browseOpen?: boolean } = {},
-) {
+function renderPage(archive: FakeArchive) {
   const queries = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
   render(
     <QueryClientProvider client={queries}>
-      <RollsPage api={archive.api} browseOpen={browseOpen} />
+      <RollsPage api={archive.api} />
     </QueryClientProvider>,
   );
 }
@@ -217,45 +216,12 @@ describe('grouping, browsing and the address', () => {
       target: { value: 'year' },
     });
 
-    const groupHeadings = screen
-      .getAllByRole('heading', { level: 2 })
-      .filter((heading) => heading.closest('aside') === null);
+    const groupHeadings = screen.getAllByRole('heading', { level: 2 });
     expect(groupHeadings.map((h) => h.textContent)).toEqual([
       '2026 2 rolls',
       '2025 1 roll',
     ]);
     expect(window.location.search).toBe('?view=grid&group=year');
-  });
-
-  test('lists the years in the browse panel, and filters by the one chosen', async () => {
-    renderPage(someRolls());
-    const browse = await screen.findByRole('complementary', {
-      name: 'Browse rolls',
-    });
-
-    fireEvent.click(within(browse).getByRole('button', { name: /^2025/ }));
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Rolls from 2025' }),
-    ).toBeDefined();
-    expect(rollsShown()).toEqual(['2025-003']);
-    expect(window.location.search).toBe('?view=grid&year=2025');
-    expect(
-      within(browse)
-        .getByRole('button', { name: /^2025/ })
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
-  });
-
-  test('shows every roll again from All rolls', async () => {
-    window.history.replaceState(null, '', '/?year=2025');
-    renderPage(someRolls());
-    await screen.findByText('2025-003');
-
-    fireEvent.click(screen.getByRole('button', { name: /^All rolls/ }));
-
-    expect(rollsShown()).toEqual(['2025-003', '2026-001', '2026-014']);
-    expect(window.location.search).toBe('?view=grid');
   });
 
   test('opens with the view, grouping and filter in the address', async () => {
@@ -268,19 +234,6 @@ describe('grouping, browsing and the address', () => {
     expect(viewOption('Group by').value).toBe('year');
   });
 
-  test('counts the rolls in each year in the browse panel', async () => {
-    renderPage(someRolls());
-    const browse = await screen.findByRole('complementary', {
-      name: 'Browse rolls',
-    });
-
-    expect(
-      within(browse)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['All rolls3', '20262', '20251']);
-  });
-
   test('filters and groups by shot year, not the roll-number year', async () => {
     renderPage(
       fakeArchive({
@@ -290,32 +243,25 @@ describe('grouping, browsing and the address', () => {
         ],
       }),
     );
-    const browse = await screen.findByRole('complementary', {
-      name: 'Browse rolls',
-    });
+    await screen.findByText('2026-001');
 
-    fireEvent.click(within(browse).getByRole('button', { name: /^2025/ }));
+    act(() => {
+      navigate('/?year=2025');
+    });
     expect(rollsShown()).toEqual(['2026-001']);
 
-    fireEvent.click(within(browse).getByRole('button', { name: /^All rolls/ }));
+    act(() => {
+      navigate('/');
+    });
     fireEvent.change(viewOption('Group by'), {
       target: { value: 'year' },
     });
 
-    const headings = screen
-      .getAllByRole('heading', { level: 2 })
-      .filter((heading) => heading.closest('aside') === null);
+    const headings = screen.getAllByRole('heading', { level: 2 });
     expect(headings.map((heading) => heading.textContent)).toEqual([
       '2026 1 roll',
       '2025 1 roll',
     ]);
-  });
-
-  test('leaves out the browse panel when it is closed', async () => {
-    renderPage(someRolls(), { browseOpen: false });
-    await screen.findByText('2026-014');
-
-    expect(screen.queryByRole('complementary')).toBeNull();
   });
 });
 
@@ -345,15 +291,13 @@ describe('finding rolls by camera', () => {
 
   test('groups rolls by camera, by name, with rolls that have none last', async () => {
     renderPage(someRolls());
-    await screen.findByRole('region', { name: 'Cameras' });
+    await screen.findByText('2025-003');
 
     fireEvent.change(viewOption('Group by'), {
       target: { value: 'camera' },
     });
 
-    const groupHeadings = screen
-      .getAllByRole('heading', { level: 2 })
-      .filter((heading) => heading.closest('aside') === null);
+    const groupHeadings = screen.getAllByRole('heading', { level: 2 });
     expect(groupHeadings.map((h) => h.textContent)).toEqual([
       'Leica M6 1 roll',
       'Nikon FE 2 rolls',
@@ -368,48 +312,20 @@ describe('finding rolls by camera', () => {
     expect(window.location.search).toBe('?view=grid&group=camera');
   });
 
-  test('lists the cameras rolls were shot on in the browse panel, with counts', async () => {
+  test('shows the rolls shot on the camera in the address', async () => {
+    window.history.replaceState(null, '', '/?camera=nikon-fe');
+
     renderPage(someRolls());
-    const browse = await screen.findByRole('complementary', {
-      name: 'Browse rolls',
-    });
-    const section = await within(browse).findByRole('region', {
-      name: 'Cameras',
-    });
 
     expect(
-      within(section)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Leica M61', 'Nikon FE2']);
-  });
-
-  test('filters by the camera chosen in the browse panel', async () => {
-    window.history.replaceState(null, '', '/?year=2026');
-    renderPage(someRolls());
-    const browse = await screen.findByRole('complementary', {
-      name: 'Browse rolls',
-    });
-
-    fireEvent.click(
-      await within(browse).findByRole('button', { name: /^Nikon FE/ }),
-    );
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Rolls shot on Nikon FE' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Rolls shot on Nikon FE',
+      }),
     ).toBeDefined();
-    expect(rollsShown()).toEqual(['2025-003', '2026-015']);
-    expect(window.location.search).toBe('?view=grid&camera=nikon-fe');
-    expect(
-      within(browse)
-        .getByRole('button', { name: /^Nikon FE/ })
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
-    expect(
-      within(browse)
-        .getByRole('button', { name: /^All rolls/ })
-        .getAttribute('aria-pressed'),
-    ).toBe('false');
+    await waitFor(() => {
+      expect(rollsShown()).toEqual(['2025-003', '2026-015']);
+    });
   });
 });
 
@@ -452,15 +368,13 @@ describe('finding rolls by film stock', () => {
 
   test('groups rolls by film stock, by name, with rolls that have none last', async () => {
     renderPage(someRolls());
-    await screen.findByRole('region', { name: 'Film stocks' });
+    await screen.findByText('2025-003');
 
     fireEvent.change(viewOption('Group by'), {
       target: { value: 'film' },
     });
 
-    const groupHeadings = screen
-      .getAllByRole('heading', { level: 2 })
-      .filter((heading) => heading.closest('aside') === null);
+    const groupHeadings = screen.getAllByRole('heading', { level: 2 });
     expect(groupHeadings.map((h) => h.textContent)).toEqual([
       'Ilford HP5 Plus 400 1 roll',
       'Kodak Portra 400 2 rolls',
@@ -475,39 +389,20 @@ describe('finding rolls by film stock', () => {
     expect(window.location.search).toBe('?view=grid&group=film');
   });
 
-  test('lists the film stocks rolls are in the browse panel, with counts', async () => {
+  test('shows the rolls of the film stock in the address', async () => {
+    window.history.replaceState(null, '', '/?film=kodak-portra-400');
+
     renderPage(someRolls());
-    const section = await screen.findByRole('region', { name: 'Film stocks' });
 
     expect(
-      within(section)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Ilford HP5 Plus 4001', 'Kodak Portra 4002']);
-  });
-
-  test('filters by the film stock chosen in the browse panel', async () => {
-    window.history.replaceState(null, '', '/?camera=nikon-fe');
-    renderPage(someRolls());
-    const section = await screen.findByRole('region', { name: 'Film stocks' });
-
-    fireEvent.click(
-      within(section).getByRole('button', { name: /^Kodak Portra 400/ }),
-    );
-
-    expect(
-      screen.getByRole('heading', {
+      await screen.findByRole('heading', {
         level: 1,
         name: 'Rolls of Kodak Portra 400',
       }),
     ).toBeDefined();
-    expect(rollsShown()).toEqual(['2025-003', '2026-015']);
-    expect(window.location.search).toBe('?view=grid&film=kodak-portra-400');
-    expect(
-      within(section)
-        .getByRole('button', { name: /^Kodak Portra 400/ })
-        .getAttribute('aria-pressed'),
-    ).toBe('true');
+    await waitFor(() => {
+      expect(rollsShown()).toEqual(['2025-003', '2026-015']);
+    });
   });
 
   test('names everything the rolls are filtered by in the heading', async () => {
@@ -586,15 +481,13 @@ describe('finding rolls by lens', () => {
 
   test('groups rolls by lens, by name, with rolls that have none last', async () => {
     renderPage(someRolls());
-    await screen.findByRole('region', { name: 'Lenses' });
+    await screen.findByText('2025-003');
 
     fireEvent.change(viewOption('Group by'), {
       target: { value: 'lens' },
     });
 
-    const groupHeadings = screen
-      .getAllByRole('heading', { level: 2 })
-      .filter((heading) => heading.closest('aside') === null);
+    const groupHeadings = screen.getAllByRole('heading', { level: 2 });
     expect(groupHeadings.map((h) => h.textContent)).toEqual([
       'Nikon Nikkor AI-S 50mm f/1.8 1 roll',
       'Zeiss Planar 80mm f/2.8 2 rolls',
@@ -603,30 +496,20 @@ describe('finding rolls by lens', () => {
     expect(window.location.search).toBe('?view=grid&group=lens');
   });
 
-  test('lists the lenses rolls were shot with in the browse panel, with counts, and filters by one', async () => {
+  test('shows the rolls shot with the lens in the address', async () => {
+    window.history.replaceState(null, '', '/?lens=zeiss-planar-80mm-f-2-8');
+
     renderPage(someRolls());
-    const section = await screen.findByRole('region', { name: 'Lenses' });
 
     expect(
-      within(section)
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Nikon Nikkor AI-S 50mm f/1.81', 'Zeiss Planar 80mm f/2.82']);
-
-    fireEvent.click(
-      within(section).getByRole('button', { name: /^Zeiss Planar/ }),
-    );
-
-    expect(
-      screen.getByRole('heading', {
+      await screen.findByRole('heading', {
         level: 1,
         name: 'Rolls shot with Zeiss Planar 80mm f/2.8',
       }),
     ).toBeDefined();
-    expect(rollsShown()).toEqual(['2025-003', '2026-015']);
-    expect(window.location.search).toBe(
-      '?view=grid&lens=zeiss-planar-80mm-f-2-8',
-    );
+    await waitFor(() => {
+      expect(rollsShown()).toEqual(['2025-003', '2026-015']);
+    });
   });
 });
 
@@ -666,15 +549,13 @@ describe('finding rolls by event', () => {
 
   test('groups rolls by event, newest first, with rolls that have none last', async () => {
     renderPage(someRolls());
-    await screen.findByRole('region', { name: 'Events' });
+    await screen.findByText('2025-003');
 
     fireEvent.change(viewOption('Group by'), {
       target: { value: 'event' },
     });
 
-    const groupHeadings = screen
-      .getAllByRole('heading', { level: 2 })
-      .filter((heading) => heading.closest('aside') === null);
+    const groupHeadings = screen.getAllByRole('heading', { level: 2 });
     expect(groupHeadings.map((h) => h.textContent)).toEqual([
       'Iceland 2026 2 rolls',
       'Westfjords 1 roll',
@@ -700,39 +581,14 @@ describe('finding rolls by event', () => {
         events,
       }),
     );
-    const section = await screen.findByRole('region', { name: 'Events' });
+    await screen.findByText('2026-014');
 
-    expect(
-      within(section)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Iceland 20261', 'Westfjords1']);
     fireEvent.change(viewOption('Group by'), {
       target: { value: 'event' },
     });
     expect(
-      screen
-        .getAllByRole('heading', { level: 2 })
-        .filter((heading) => heading.closest('aside') === null)
-        .map((h) => h.textContent),
+      screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent),
     ).toEqual(['Iceland 2026 1 roll', 'Westfjords 1 roll', 'No event 1 roll']);
-  });
-
-  test('lists the events rolls were shot at in the browse panel, with counts, each opening its page of frames', async () => {
-    renderPage(someRolls());
-    const section = await screen.findByRole('region', { name: 'Events' });
-
-    expect(
-      within(section)
-        .getAllByRole('link')
-        .map((link) => link.textContent),
-    ).toEqual(['Iceland 20262', 'Westfjords1']);
-
-    expect(
-      within(section)
-        .getByRole('link', { name: /^Iceland 2026/ })
-        .getAttribute('href'),
-    ).toBe('/events/iceland-2026');
   });
 });
 
@@ -976,7 +832,7 @@ test('says when the rolls are already in order', async () => {
   expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
 });
 
-test('cancels a numbering preview when a Browse filter changes', async () => {
+test('cancels a numbering preview when the filter changes', async () => {
   renderPage(
     fakeArchive({
       rolls: [
@@ -985,13 +841,13 @@ test('cancels a numbering preview when a Browse filter changes', async () => {
       ],
     }),
   );
-  const browse = await screen.findByRole('complementary', {
-    name: 'Browse rolls',
-  });
+  await screen.findByText('2026-014');
   chooseNumberRolls();
   await screen.findByText('2025-001');
 
-  fireEvent.click(within(browse).getByRole('button', { name: /^2026/ }));
+  act(() => {
+    navigate('/?view=grid&year=2026');
+  });
 
   expect(screen.queryByRole('button', { name: 'Apply' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();

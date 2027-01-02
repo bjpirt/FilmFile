@@ -51,6 +51,30 @@ async function scanFiles(set: FixtureSet) {
   }));
 }
 
+/** The sidebar: the way to every page (D127). */
+export function sidebar(page: Page): Locator {
+  return page.getByRole('banner');
+}
+
+/** Goes somewhere from the sidebar, unfolding its section first if need be: `goTo(page, 'Sites', 'All sites')`. */
+export async function goTo(
+  page: Page,
+  section: string,
+  item: string,
+): Promise<void> {
+  const heading = sidebar(page).getByRole('button', { name: section });
+  await expect(heading).toBeVisible();
+  if ((await heading.getAttribute('aria-expanded')) === 'false') {
+    await heading.click();
+  }
+  // With its count, if it has one.
+  const name = item.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  await sidebar(page)
+    .getByRole('region', { name: section })
+    .getByRole('link', { name: new RegExp(`^${name}( \\d+)?$`) })
+    .click();
+}
+
 /** Creates a roll on the new roll page, with any details and scans given, and opens it. */
 export async function createRoll(
   page: Page,
@@ -67,7 +91,7 @@ export async function createRoll(
     await page.getByLabel('Notes').fill(details.notes);
   }
   if (details.year !== undefined) {
-    await page.getByLabel('Year').fill(details.year);
+    await page.getByRole('main').getByLabel('Year').fill(details.year);
   }
   if (details.month !== undefined) {
     await page.getByLabel('Month').selectOption({ label: details.month });
@@ -79,24 +103,36 @@ export async function createRoll(
     await page.getByLabel('Time').fill(details.time);
   }
   if (details.event !== undefined) {
-    await page.getByLabel('Event').selectOption({ label: details.event });
+    await page
+      .getByRole('main')
+      .getByLabel('Event')
+      .selectOption({ label: details.event });
   }
   if (details.newEvent !== undefined) {
-    await page.getByLabel('Event').selectOption({ label: 'Add new…' });
+    await page
+      .getByRole('main')
+      .getByLabel('Event')
+      .selectOption({ label: 'Add new…' });
     await page
       .getByRole('group', { name: 'New event' })
       .getByLabel('Name')
       .fill(details.newEvent);
   }
   if (details.camera !== undefined) {
-    await page.getByLabel('Camera').selectOption({ label: details.camera });
+    await page
+      .getByRole('main')
+      .getByLabel('Camera')
+      .selectOption({ label: details.camera });
   }
   if (details.newCamera !== undefined) {
     await addCamera(page, details.newCamera);
   }
   if (details.newLens !== undefined) {
     const { make, name, focalLength, maxAperture } = details.newLens;
-    await page.getByLabel('Lens').selectOption({ label: 'Add new…' });
+    await page
+      .getByRole('main')
+      .getByLabel('Lens')
+      .selectOption({ label: 'Add new…' });
     const newLens = page.getByRole('group', { name: 'New lens' });
     await newLens.getByLabel('Make').fill(make);
     await newLens.getByLabel('Name').fill(name);
@@ -109,12 +145,16 @@ export async function createRoll(
   }
   if (details.filmStock !== undefined) {
     await page
+      .getByRole('main')
       .getByLabel('Film stock')
       .selectOption({ label: details.filmStock });
   }
   if (details.newFilmStock !== undefined) {
     const { make, name, iso, format } = details.newFilmStock;
-    await page.getByLabel('Film stock').selectOption({ label: 'Add new…' });
+    await page
+      .getByRole('main')
+      .getByLabel('Film stock')
+      .selectOption({ label: 'Add new…' });
     const newFilmStock = page.getByRole('group', { name: 'New film stock' });
     await newFilmStock.getByLabel('Make').fill(make);
     await newFilmStock.getByLabel('Name').fill(name);
@@ -147,7 +187,10 @@ export async function addCamera(
   page: Page,
   { make, model }: { readonly make: string; readonly model: string },
 ): Promise<void> {
-  await page.getByLabel('Camera').selectOption({ label: 'Add new…' });
+  await page
+    .getByRole('main')
+    .getByLabel('Camera')
+    .selectOption({ label: 'Add new…' });
   const newCamera = page.getByRole('group', { name: 'New camera' });
   await newCamera.getByLabel('Make').fill(make);
   await newCamera.getByLabel('Model').fill(model);

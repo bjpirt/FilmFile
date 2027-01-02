@@ -25,6 +25,17 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
 
+  /*
+   * The line along the top of the Mac app's window with its close, minimise
+   * and zoom buttons (FF-248), and how far in the free part of it starts:
+   * nothing in a browser, nor in full screen, where the buttons go.
+   */
+  --window-strip: env(titlebar-area-height, 0px);
+  --window-buttons: env(titlebar-area-x, 0px);
+
+  /* Round the page. */
+  --page-padding: var(--space-6);
+
   --radius-small: 3px;
   --radius: 6px;
   --radius-large: 8px;
@@ -38,6 +49,19 @@
   font-family: var(--font-text);
   font-size: 15px;
   line-height: 1.45;
+}
+
+@media (display-mode: fullscreen) {
+  :root {
+    --window-strip: 0px;
+    --window-buttons: 0px;
+  }
+}
+
+@media (width < 40rem) {
+  :root {
+    --page-padding: var(--space-4);
+  }
 }
 
 body {
@@ -109,39 +133,171 @@ select {
 
 /* Page frame */
 
-.app-header {
+/* The window is dragged by its top line, except by what's there to be used. */
+.window-strip {
+  app-region: drag;
+  height: var(--window-strip);
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  top: 0;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+label,
+[role='dialog'],
+[role='alertdialog'] {
+  app-region: no-drag;
+}
+
+/* The sidebar at the window's left edge (D127), and the page in the rest. The page scrolls; the sidebar stays, its sections scrolling when they're too long. */
+.app {
+  align-items: flex-start;
+  display: flex;
+}
+
+.sidebar {
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  width: 15rem;
+  /* Above the page, for the sync panel that opens over it. */
+  z-index: 7;
+}
+
+/* In a narrow window (FF-247), over the page, which stays as it is under it. */
+.sidebar.over {
+  box-shadow: 0 0 32px rgb(0 0 0 / 60%);
+  left: 0;
+  max-width: 85vw;
+  position: fixed;
+}
+
+.behind-sidebar {
+  inset: 0;
+  position: fixed;
+  z-index: 6;
+}
+
+.sidebar-top {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-1) var(--space-2) 0;
+}
+
+.sidebar nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-2) var(--space-4);
+}
+
+.sidebar section {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sidebar h2 {
+  font-size: inherit;
+  margin: 0;
+}
+
+.sidebar h2 button {
   align-items: center;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-  padding: var(--space-4) var(--space-6);
-}
-
-.app-name {
-  font-size: 1.15rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-decoration: none;
-}
-
-.app-header nav {
-  display: flex;
-  gap: var(--space-5);
-}
-
-.app-header nav a {
+  background: none;
+  border: 0;
   color: var(--text-muted);
+  display: flex;
+  font-weight: 600;
+  gap: var(--space-2);
+  min-height: 2rem;
+  padding: 0 var(--space-2);
+  text-align: left;
+  width: 100%;
+}
+
+.sidebar h2 button:hover {
+  color: var(--text);
+}
+
+.sidebar h2 button > span {
+  flex: 1;
+}
+
+.sidebar h2 button[aria-expanded='true'] > svg:last-child {
+  transform: rotate(90deg);
+}
+
+.sidebar nav a {
+  align-items: baseline;
+  border-radius: var(--radius);
+  color: inherit;
+  display: flex;
+  gap: var(--space-2);
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  /* Under the section's name, past its icon. */
+  padding: 0.3rem var(--space-2) 0.3rem calc(18px + 2 * var(--space-2));
   text-decoration: none;
 }
 
-.app-header nav a[aria-current='page'] {
+.sidebar nav a .muted {
+  flex: none;
+  font-size: 0.85rem;
+}
+
+.sidebar nav a:hover {
+  background: var(--border);
+  color: var(--text);
+}
+
+.sidebar [aria-current] {
   color: var(--accent);
 }
 
-/* How the backup stands (FF-226), at the header's right end, opening the sync panel under it. */
-.sync-status {
+.sidebar nav a[aria-current],
+.sidebar h2 button[aria-current] {
+  background: var(--border);
+  border-radius: var(--radius);
+  color: var(--accent);
+}
+
+/* Inside the sidebar's edge, which would cut an outline off. */
+.sidebar nav :focus-visible {
+  outline-offset: -2px;
+}
+
+.sidebar-foot {
+  align-items: center;
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-2);
+}
+
+.sidebar-settings {
+  border-radius: var(--radius);
+  color: var(--text-muted);
   margin-left: auto;
+}
+
+/* How the backup stands (FF-226), at the sidebar's foot, opening the sync panel above it. */
+.sync-status {
   position: relative;
 }
 
@@ -152,6 +308,8 @@ select {
   color: var(--text-muted);
   display: inline-flex;
   gap: var(--space-2);
+  padding: 0 var(--space-2);
+  white-space: nowrap;
 }
 
 .sync-status > button:hover,
@@ -168,17 +326,17 @@ select {
   background: var(--surface);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius);
+  bottom: 100%;
   box-shadow: 0 12px 32px rgb(0 0 0 / 45%);
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin-top: var(--space-2);
+  left: 0;
+  margin-bottom: var(--space-2);
   padding: var(--space-4);
   position: absolute;
-  right: 0;
-  top: 100%;
   width: min(22rem, calc(100vw - 2 * var(--space-4)));
-  z-index: 5;
 }
 
 .sync-panel p {
@@ -189,18 +347,47 @@ select {
   margin: 0;
 }
 
-/* On a phone only the cloud shows; the words still name the button. */
-@media (max-width: 40rem) {
-  .sync-status-words {
-    display: none;
-  }
-}
-
 .page {
   box-sizing: border-box;
-  margin: 0 auto;
-  max-width: 76rem;
-  padding: var(--space-6);
+  /* Its layouts change with its own width, which the sidebar takes from, not the window's. */
+  container: page / inline-size;
+  flex: 1;
+  min-width: 0;
+  padding: var(--page-padding);
+  position: relative;
+}
+
+/* How much further in the page's first line starts to be clear of the Mac window's buttons. */
+.sidebar-hidden {
+  --clear-of-buttons: max(
+    0px,
+    var(--window-buttons) - var(--page-padding) + 0.7rem
+  );
+}
+
+/* With the sidebar hidden, the button that shows it is beside the page's heading. */
+.sidebar-hidden > .sidebar-button {
+  left: calc(var(--page-padding) - 0.7rem + var(--clear-of-buttons));
+  position: absolute;
+  top: calc(var(--page-padding) - 0.1rem);
+}
+
+.sidebar-hidden > section > :first-child,
+.sidebar-hidden > p {
+  padding-left: calc(2.75rem + var(--clear-of-buttons));
+}
+
+/* Setting up, before there's a sidebar, is under the window's buttons. */
+#root > .page {
+  padding-top: calc(var(--page-padding) + var(--window-strip));
+}
+
+/* Forms and text keep a width that's easy to read, however wide the window. */
+.settings,
+.set-up,
+.site-page > :is(.presentation, .build-panel, .publish-panel),
+.page p {
+  max-width: 45rem;
 }
 
 /* Rolls page */
@@ -362,12 +549,12 @@ input[type='file']::file-selector-button {
   width: 100%;
 }
 
-/* A frame large, filling the room below the header, with its filmstrip. */
+/* A frame large, filling the window's height, with its filmstrip. */
 .frame-view {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  height: calc(100vh - 9rem);
+  height: calc(100vh - 2 * var(--page-padding));
   min-height: 24rem;
 }
 
@@ -395,7 +582,7 @@ input[type='file']::file-selector-button {
   grid-template-columns: minmax(0, 1fr) 17rem;
 }
 
-@media (max-width: 52rem) {
+@container page (max-width: 48rem) {
   .frame-view-body.with-details {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1294,19 +1481,6 @@ button.danger {
   font-size: 0.9rem;
 }
 
-.app-brand {
-  align-items: center;
-  display: flex;
-  gap: var(--space-3);
-  /* As tall as the browse panel's button, so the header is the same height on every page, with or without it. */
-  min-height: 2.75rem;
-}
-
-.browse-toggle-space {
-  flex: none;
-  width: 2.75rem;
-}
-
 /* A button opening a menu of actions, the menu just under it at its right. */
 .menu-button {
   position: relative;
@@ -1370,17 +1544,6 @@ button.danger {
   width: 2.75rem;
 }
 
-.rolls-layout {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-6);
-}
-
-.rolls-content {
-  flex: 999 1 35rem;
-  min-width: 0;
-}
-
 .rolls-title {
   align-items: baseline;
   display: flex;
@@ -1400,60 +1563,11 @@ button.danger {
   gap: var(--space-2);
 }
 
-.browse {
-  display: flex;
-  flex: 1 1 12rem;
-  flex-direction: column;
-  gap: var(--space-5);
-  max-width: 15rem;
-}
-
-.browse section {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.browse h2 {
-  color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  margin: 0 0 var(--space-2);
-  text-transform: uppercase;
-}
-
-.browse button {
-  align-items: center;
-  background: transparent;
-  border: 0;
-  display: flex;
-  justify-content: space-between;
-  min-height: 2.25rem;
-  padding: 0 var(--space-3);
-  text-align: left;
-}
-
-.browse button[aria-pressed='true'] {
-  background: var(--border);
-  color: var(--accent);
-}
-
 .frame-caption {
   align-items: baseline;
   display: flex;
   gap: var(--space-2);
   justify-content: space-between;
-}
-
-.browse a {
-  align-items: center;
-  color: inherit;
-  display: flex;
-  justify-content: space-between;
-  min-height: 2.25rem;
-  padding: 0 var(--space-3);
-  text-decoration: none;
 }
 
 .roll-group {

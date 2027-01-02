@@ -1,4 +1,5 @@
 import type { Roll, UnreadableRoll } from '@filmfile/contracts/rolls';
+import { matchesFilter, type RollsFilter } from './rolls-filter.ts';
 import { compareRollNumbers } from './roll-number.ts';
 import {
   firstFreeNumber,
@@ -12,13 +13,6 @@ import {
 export interface NumberingSnapshotRoll {
   readonly roll: Roll;
   readonly version: string;
-}
-
-export interface NumberingFilters {
-  readonly year: string | undefined;
-  readonly camera: string | undefined;
-  readonly film: string | undefined;
-  readonly lens: string | undefined;
 }
 
 export interface ProposedRollNumber {
@@ -36,16 +30,6 @@ export type NumberingPreview =
       readonly missing: string;
     };
 
-function matches(roll: Roll, filters: NumberingFilters): boolean {
-  return (
-    (filters.year === undefined ||
-      roll.shot?.startsWith(filters.year) === true) &&
-    (filters.camera === undefined || roll.camera === filters.camera) &&
-    (filters.film === undefined || roll.film === filters.film) &&
-    (filters.lens === undefined || roll.lens === filters.lens)
-  );
-}
-
 function dateOrder(a: NumberingSnapshotRoll, b: NumberingSnapshotRoll) {
   const byShot = (a.roll.shot ?? '').localeCompare(b.roll.shot ?? '');
   return byShot === 0 ? compareRollNumbers(a.roll.roll, b.roll.roll) : byShot;
@@ -60,10 +44,10 @@ function dateOrder(a: NumberingSnapshotRoll, b: NumberingSnapshotRoll) {
 export function numberingPreview(
   snapshot: readonly NumberingSnapshotRoll[],
   unreadable: readonly UnreadableRoll[],
-  filters: NumberingFilters,
+  filter: RollsFilter,
   pattern: RollNumberPattern,
 ): NumberingPreview {
-  const matching = snapshot.filter(({ roll }) => matches(roll, filters));
+  const matching = snapshot.filter(({ roll }) => matchesFilter(roll, filter));
   const eligible = matching.filter(({ roll }) => !roll.filed);
   if (eligible.some(({ roll }) => roll.shot === null)) {
     return { ok: false, kind: 'missing-shot-year' };

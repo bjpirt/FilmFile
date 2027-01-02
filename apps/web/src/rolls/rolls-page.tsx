@@ -1,5 +1,4 @@
 import type { ApiClient } from '@filmfile/contracts/client';
-import { useQuery } from '@tanstack/react-query';
 import type { Roll } from '@filmfile/contracts/rolls';
 import type { UnreadableRoll } from '@filmfile/contracts/rolls';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,7 +9,8 @@ import { lensName, useLenses } from '../equipment/use-lenses.ts';
 import { eventName, useEvents } from '../events/use-events.ts';
 import { firstIssueMessage } from '../forms/first-issue-message.ts';
 import { Link, navigate, useSearch } from '../routing.tsx';
-import { BrowsePanel } from './browse-panel.tsx';
+import { matchesFilter, noDate } from './rolls-filter.ts';
+import { useRolls } from './use-rolls.ts';
 import { useRollNumberPattern } from './use-roll-number-pattern.ts';
 import { MenuButton } from '../menu-button.tsx';
 import { ViewOptions } from './view-options.tsx';
@@ -193,20 +193,15 @@ function headingFor({
   const when =
     year === undefined
       ? ''
-      : of === '' && shot === ''
-        ? ` from ${year}`
-        : ` in ${year}`;
+      : year === noDate
+        ? ' with no date'
+        : of === '' && shot === ''
+          ? ` from ${year}`
+          : ` in ${year}`;
   return `Rolls${of}${shot}${when}`;
 }
 
-export function RollsPage({
-  api,
-  browseOpen,
-}: {
-  readonly api: ApiClient;
-  /** Whether the browse panel is showing; its toggle is in the header. */
-  readonly browseOpen: boolean;
-}) {
+export function RollsPage({ api }: { readonly api: ApiClient }) {
   const address = readAddress(useSearch());
   const view = address.view ?? rememberedView();
   const queryClient = useQueryClient();
@@ -264,16 +259,7 @@ export function RollsPage({
     film: (slug) => filmStockName(films, slug),
     lens: (slug) => lensName(lenses, slug),
   };
-  const rolls = useQuery({
-    queryKey: ['rolls'],
-    queryFn: async () => {
-      const { data } = await api.GET('/api/rolls');
-      if (data === undefined) {
-        throw new Error("Couldn't load the rolls.");
-      }
-      return data;
-    },
-  });
+  const rolls = useRolls(api);
 
   async function startNumberingPreview() {
     const requestedFilterKey = filterKey;
@@ -296,12 +282,7 @@ export function RollsPage({
       const proposed = numberingPreview(
         data.rolls,
         data.unreadable,
-        {
-          year: address.year,
-          camera: address.camera,
-          film: address.film,
-          lens: address.lens,
-        },
+        address,
         pattern,
       );
       if (!proposed.ok) {
@@ -370,185 +351,161 @@ export function RollsPage({
   const proposedNumbers = new Map(
     numbering?.changes.map(({ id, roll }) => [id, roll]) ?? [],
   );
-  const shown = all.filter(
-    (roll) =>
-      (address.year === undefined ||
-        roll.shot?.startsWith(address.year) === true) &&
-      (address.camera === undefined || roll.camera === address.camera) &&
-      (address.film === undefined || roll.film === address.film) &&
-      (address.lens === undefined || roll.lens === address.lens),
-  );
+  const shown = all.filter((roll) => matchesFilter(roll, address));
 
   return (
-    <div className="rolls-layout">
-      {browseOpen && rolls.data !== undefined && (
-        <BrowsePanel
-          rolls={all}
-          cameras={cameras}
-          films={films}
-          lenses={lenses}
-          events={events}
-          filter={address}
-          choose={(filter) => {
-            go(filter);
-          }}
-        />
-      )}
-      <section className="rolls-content">
-        <div className="page-heading">
-          <div className="rolls-title">
-            <h1>
-              {headingFor({
-                year: address.year,
-                camera: names.camera(address.camera ?? null),
-                film: names.film(address.film ?? null),
-                lens: names.lens(address.lens ?? null),
-              })}
-            </h1>
-            {rolls.data !== undefined && (
-              <span className="muted">{rollCount(shown.length)}</span>
-            )}
-          </div>
-          <div className="rolls-controls">
-            <ViewSwitch view={view} show={show} />
-            <ViewOptions
-              choices={{ group: address.group, sort: address.sort }}
-              change={go}
+    <section>
+      <div className="page-heading">
+        <div className="rolls-title">
+          <h1>
+            {headingFor({
+              year: address.year,
+              camera: names.camera(address.camera ?? null),
+              film: names.film(address.film ?? null),
+              lens: names.lens(address.lens ?? null),
+            })}
+          </h1>
+          {rolls.data !== undefined && (
+            <span className="muted">{rollCount(shown.length)}</span>
+          )}
+        </div>
+        <div className="rolls-controls">
+          <ViewSwitch view={view} show={show} />
+          <ViewOptions
+            choices={{ group: address.group, sort: address.sort }}
+            change={go}
+          />
+          <div className="split-button">
+            <Link to="/rolls/new" className="button primary">
+              New roll
+            </Link>
+            <MenuButton
+              label="More roll actions"
+              className="split-button-more"
+              icon={
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M6 9l6 6 6-6" />
+                </svg>
+              }
+              items={[
+                {
+                  label: 'Bulk import rolls…',
+                  select: () => {
+                    navigate('/rolls/import');
+                  },
+                },
+                {
+                  label: 'Re-number rolls…',
+                  select: () => {
+                    void startNumberingPreview();
+                  },
+                },
+              ]}
             />
-            <div className="split-button">
-              <Link to="/rolls/new" className="button primary">
-                New roll
-              </Link>
-              <MenuButton
-                label="More roll actions"
-                className="split-button-more"
-                icon={
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M6 9l6 6 6-6" />
-                  </svg>
-                }
-                items={[
-                  {
-                    label: 'Bulk import rolls…',
-                    select: () => {
-                      navigate('/rolls/import');
-                    },
-                  },
-                  {
-                    label: 'Re-number rolls…',
-                    select: () => {
-                      void startNumberingPreview();
-                    },
-                  },
-                ]}
-              />
-            </div>
           </div>
         </div>
+      </div>
 
-        {(numbering !== undefined || numberingBusy) && (
-          <div
-            role="group"
-            aria-label="Re-number rolls"
-            className="numbering-bar"
-          >
-            <span role={numbering?.changes.length === 0 ? 'status' : undefined}>
-              {numbering === undefined
-                ? 'Preparing preview…'
-                : numbering.changes.length === 0
-                  ? 'The rolls are in order.'
-                  : `${rollNumberCount(numbering.changes.length)} will change`}
-            </span>
-            {numbering !== undefined && numbering.changes.length > 0 && (
-              <button
-                type="button"
-                className="primary"
-                disabled={numberingBusy}
-                onClick={() => {
-                  void applyNumbering();
-                }}
-              >
-                Apply
-              </button>
+      {(numbering !== undefined || numberingBusy) && (
+        <div
+          role="group"
+          aria-label="Re-number rolls"
+          className="numbering-bar"
+        >
+          <span role={numbering?.changes.length === 0 ? 'status' : undefined}>
+            {numbering === undefined
+              ? 'Preparing preview…'
+              : numbering.changes.length === 0
+                ? 'The rolls are in order.'
+                : `${rollNumberCount(numbering.changes.length)} will change`}
+          </span>
+          {numbering !== undefined && numbering.changes.length > 0 && (
+            <button
+              type="button"
+              className="primary"
+              disabled={numberingBusy}
+              onClick={() => {
+                void applyNumbering();
+              }}
+            >
+              Apply
+            </button>
+          )}
+          {numbering !== undefined && (
+            <button
+              type="button"
+              disabled={numberingBusy}
+              onClick={() => {
+                setNumbering(undefined);
+                setNumberingError(undefined);
+                setNumberingMessage(undefined);
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      )}
+
+      {numberingError !== undefined && <p role="alert">{numberingError}</p>}
+      {numberingMessage !== undefined && (
+        <p role="status">{numberingMessage}</p>
+      )}
+
+      {rolls.isPending && <p>Loading rolls…</p>}
+      {rolls.isError && <p>Couldn't load the rolls. Is the service running?</p>}
+      {rolls.data?.unreadable.map(({ folder, problem }) => (
+        <p key={folder} role="alert">
+          Roll {folder} can't be read: {problem}. Fix or replace its roll.json
+          in the archive.
+        </p>
+      ))}
+      {rolls.data !== undefined && all.length === 0 && <p>No rolls yet.</p>}
+      {grouped(sorted(shown, address.sort), address.group, names).map(
+        (group) => (
+          <section key={group.title ?? 'all'} className="roll-group">
+            {group.title !== undefined && (
+              <h2>
+                {group.title}{' '}
+                <span className="muted">{rollCount(group.rolls.length)}</span>
+              </h2>
             )}
-            {numbering !== undefined && (
-              <button
-                type="button"
-                disabled={numberingBusy}
-                onClick={() => {
-                  setNumbering(undefined);
-                  setNumberingError(undefined);
-                  setNumberingMessage(undefined);
-                }}
-              >
-                Cancel
-              </button>
-            )}
-          </div>
-        )}
-
-        {numberingError !== undefined && <p role="alert">{numberingError}</p>}
-        {numberingMessage !== undefined && (
-          <p role="status">{numberingMessage}</p>
-        )}
-
-        {rolls.isPending && <p>Loading rolls…</p>}
-        {rolls.isError && (
-          <p>Couldn't load the rolls. Is the service running?</p>
-        )}
-        {rolls.data?.unreadable.map(({ folder, problem }) => (
-          <p key={folder} role="alert">
-            Roll {folder} can't be read: {problem}. Fix or replace its roll.json
-            in the archive.
-          </p>
-        ))}
-        {rolls.data !== undefined && all.length === 0 && <p>No rolls yet.</p>}
-        {grouped(sorted(shown, address.sort), address.group, names).map(
-          (group) => (
-            <section key={group.title ?? 'all'} className="roll-group">
-              {group.title !== undefined && (
-                <h2>
-                  {group.title}{' '}
-                  <span className="muted">{rollCount(group.rolls.length)}</span>
-                </h2>
-              )}
-              {group.rolls.length > 0 &&
-                (view === 'grid' ? (
-                  <ul className="roll-grid">
-                    {group.rolls.map((roll) => (
-                      <RollCard
-                        key={roll.id}
-                        roll={roll}
-                        cameras={cameras}
-                        films={films}
-                        events={events}
-                        proposedNumber={proposedNumbers.get(roll.id)}
-                      />
-                    ))}
-                  </ul>
-                ) : (
-                  <RollTable
-                    rolls={group.rolls}
-                    cameras={cameras}
-                    films={films}
-                    events={events}
-                    proposedNumbers={proposedNumbers}
-                  />
-                ))}
-            </section>
-          ),
-        )}
-      </section>
-    </div>
+            {group.rolls.length > 0 &&
+              (view === 'grid' ? (
+                <ul className="roll-grid">
+                  {group.rolls.map((roll) => (
+                    <RollCard
+                      key={roll.id}
+                      roll={roll}
+                      cameras={cameras}
+                      films={films}
+                      events={events}
+                      proposedNumber={proposedNumbers.get(roll.id)}
+                    />
+                  ))}
+                </ul>
+              ) : (
+                <RollTable
+                  rolls={group.rolls}
+                  cameras={cameras}
+                  films={films}
+                  events={events}
+                  proposedNumbers={proposedNumbers}
+                />
+              ))}
+          </section>
+        ),
+      )}
+    </section>
   );
 }

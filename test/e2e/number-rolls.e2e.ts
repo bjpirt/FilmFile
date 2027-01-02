@@ -1,5 +1,10 @@
 import { expect, test } from './support/isolated-test.ts';
-import { chooseAction, createRoll, rollsShown } from './support/journeys.ts';
+import {
+  chooseAction,
+  createRoll,
+  goTo,
+  rollsShown,
+} from './support/journeys.ts';
 
 test('number filtered rolls by shot date around filed and filtered-out numbers', async ({
   page,
@@ -13,8 +18,7 @@ test('number filtered rolls by shot date around filed and filtered-out numbers',
   await createRoll(page, '2038-012', { year: '2037', month: 'February' });
   await page.goto('/');
 
-  const browse = page.getByRole('complementary', { name: 'Browse rolls' });
-  await browse.getByRole('button', { name: /^2037/ }).click();
+  await goTo(page, 'Rolls', '2037');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Rolls from 2037' }),
   ).toBeVisible();
@@ -26,7 +30,7 @@ test('number filtered rolls by shot date around filed and filtered-out numbers',
   await expect(page.getByText('2037-004', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Apply' }).click();
 
-  await browse.getByRole('button', { name: /^All rolls/ }).click();
+  await goTo(page, 'Rolls', 'All rolls');
   for (const number of ['2037-001', '2037-002', '2037-003', '2037-004']) {
     await expect(
       page.getByRole('main').getByRole('link', { name: number, exact: true }),

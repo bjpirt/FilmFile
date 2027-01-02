@@ -3,6 +3,7 @@ import {
   expect,
   test,
   type ElectronApplication,
+  type Locator,
 } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import {
@@ -31,6 +32,9 @@ const electronBinary: unknown = createRequire(
 
 // Answers the app's dialogs in the journeys that choose a folder.
 const dialogs = path.resolve('test/e2e/support/desktop-dialogs.ts');
+// That also keeps the app to settings of the journey's own, so it runs beside
+// the FilmFile a person has open, and leaves theirs alone.
+const ownSettings = ['-r', dialogs, desktop];
 
 let root = '';
 // A FilmFile folder with its library set up, so the app opens on the Rolls page.
@@ -112,6 +116,7 @@ function appEnv(extra: Record<string, string> = {}): Record<string, string> {
   return {
     ...env,
     FILMFILE_CACHE: cache,
+    FILMFILE_TEST_USER_DATA: userData,
     // Chromium's own log, for a failed journey's output.
     ELECTRON_ENABLE_LOGGING: '1',
     ...extra,
@@ -126,10 +131,9 @@ function launchChoosing(
   answers: readonly Answer[],
 ): Promise<ElectronApplication> {
   return launch({
-    args: ['-r', dialogs, desktop],
+    args: ownSettings,
     env: appEnv({
       FILMFILE_TEST_DIALOGS: JSON.stringify(answers),
-      FILMFILE_TEST_USER_DATA: userData,
     }),
   });
 }
@@ -166,7 +170,7 @@ function notFilmFileFolder(folder: string) {
 
 test('the desktop app opens FilmFile in its own window, and stops the service when it quits', async () => {
   const app = await launch({
-    args: [desktop],
+    args: ownSettings,
     env: appEnv({ FILMFILE_FOLDER: filmFile }),
   });
   const window = await app.firstWindow();
@@ -189,9 +193,97 @@ test('the desktop app opens FilmFile in its own window, and stops the service wh
   await expect(fetch(`${service}/api/health`)).rejects.toThrow();
 });
 
+test('on a Mac, the page runs to the top of the window, clear of its buttons (FF-248)', async () => {
+  test.skip(
+    process.platform !== 'darwin',
+    'Only the Mac app has no title bar.',
+  );
+  remember(filmFile);
+  const app = await launchChoosing([]);
+  const window = await app.firstWindow();
+  const heading = window.getByRole('heading', { level: 1, name: 'Rolls' });
+  await expect(heading).toBeVisible();
+
+  // The line along the top that the window's buttons are on, and where they end.
+  const area = (edge: string) =>
+    window
+      .evaluate(`navigator.windowControlsOverlay.getTitlebarAreaRect().${edge}`)
+      .then(Number);
+  const strip = { left: await area('x'), height: await area('height') };
+  expect(strip.left).toBeGreaterThan(0);
+  expect(strip.height).toBeGreaterThan(0);
+  const clearOfButtons = async (what: Locator) => {
+    const box = await what.boundingBox();
+    expect(box).not.toBeNull();
+    return box !== null && (box.x >= strip.left || box.y >= strip.height);
+  };
+
+  const hide = window.getByRole('button', { name: 'Hide the sidebar' });
+  expect(await clearOfButtons(hide)).toBe(true);
+  // On the buttons' own line, with the sections under it.
+  expect((await hide.boundingBox())?.y).toBeLessThan(strip.height / 2);
+  const sections = await window
+    .getByRole('navigation', { name: 'Main' })
+    .boundingBox();
+  expect(sections?.y).toBeGreaterThanOrEqual(strip.height);
+
+  await hide.click();
+  const show = window.getByRole('button', { name: 'Show the sidebar' });
+  expect(await clearOfButtons(show)).toBe(true);
+  expect(await clearOfButtons(heading)).toBe(true);
+  await app.close();
+});
+
+/** The window's size and place, and whether it's maximised. */
+function placeOf(app: ElectronApplication) {
+  return app.evaluate(({ BrowserWindow }) => {
+    const [window] = BrowserWindow.getAllWindows();
+    return {
+      bounds: window?.getNormalBounds(),
+      maximised: window?.isMaximized(),
+    };
+  });
+}
+
+test('the window opens where it was, whether FilmFile was quit or its window closed (FF-255)', async () => {
+  remember(filmFile);
+  const moved = {
+    bounds: { x: 60, y: 70, width: 900, height: 600 },
+    maximised: false,
+  };
+  const first = await launchChoosing([]);
+  await first.firstWindow();
+  expect((await placeOf(first)).bounds).toMatchObject({
+    width: 1280,
+    height: 860,
+  });
+  await first.evaluate(({ BrowserWindow }, bounds) => {
+    BrowserWindow.getAllWindows()[0]?.setBounds(bounds);
+  }, moved.bounds);
+  await first.close();
+
+  const second = await launchChoosing([]);
+  await second.firstWindow();
+  expect(await placeOf(second)).toEqual(moved);
+  const smaller = { ...moved.bounds, width: 820 };
+  const closed = second.waitForEvent('close');
+  await second.evaluate(({ BrowserWindow }, bounds) => {
+    const [window] = BrowserWindow.getAllWindows();
+    window?.setBounds(bounds);
+    setTimeout(() => window?.close(), 0);
+  }, smaller);
+  await closed;
+
+  const third = await launchChoosing([]);
+  await third.firstWindow();
+  expect(await placeOf(third)).toEqual({ bounds: smaller, maximised: false });
+  await third.close();
+  expect(remembered()).toMatchObject({ folder: filmFile });
+});
+
 test('opening the app again while it’s open starts no second copy', async () => {
   const app = await launch({
-    args: [desktop],
+    args: ownSettings,
     env: appEnv({ FILMFILE_FOLDER: filmFile }),
   });
   await app.firstWindow();
@@ -199,7 +291,7 @@ test('opening the app again while it’s open starts no second copy', async () =
     throw new Error('The electron package gave no path to its binary.');
   }
 
-  const second = spawn(electronBinary, [desktop], {
+  const second = spawn(electronBinary, ownSettings, {
     env: appEnv({ FILMFILE_FOLDER: filmFile }),
     stdio: 'ignore',
   });
@@ -301,7 +393,7 @@ test('File › Open FilmFile Folder… switches to another FilmFile folder, and 
   expect(app.windows()).toHaveLength(1);
   expect(readdirSync(other)).toEqual(['Library']);
   // Remembered once the folder open before has closed, after the window shows.
-  await expect.poll(remembered).toEqual({ folder: other });
+  await expect.poll(remembered).toMatchObject({ folder: other });
   await app.close();
 });
 
@@ -319,6 +411,29 @@ test('the menus have About FilmFile and FilmFile on GitHub (FF-194)', async () =
   );
 
   expect(labels).toEqual(['About FilmFile', 'FilmFile on GitHub']);
+  await app.close();
+});
+
+test('Settings… in the menu opens the Settings page, and Back returns (FF-254)', async () => {
+  remember(filmFile);
+  const app = await launchChoosing([]);
+  const window = await app.firstWindow();
+  const at = (name: string) =>
+    window.getByRole('heading', { level: 1, name, exact: true });
+  await window.getByRole('link', { name: 'All events' }).click();
+  await expect(at('Events')).toBeVisible();
+
+  const chooseSettings = () =>
+    app.evaluate(({ Menu }) => {
+      Menu.getApplicationMenu()?.getMenuItemById('settings')?.click();
+    });
+  await chooseSettings();
+  await expect(at('Settings')).toBeVisible();
+  // Chosen again there, it changes nothing, so Back is still the page before.
+  await chooseSettings();
+  await window.goBack();
+
+  await expect(at('Events')).toBeVisible();
   await app.close();
 });
 
@@ -402,7 +517,7 @@ test('a quick export in the desktop app asks where to save it, says where it wen
   const show =
     process.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder';
   const app = await launch({
-    args: ['-r', dialogs, desktop],
+    args: ownSettings,
     env: appEnv({
       FILMFILE_FOLDER: filmFile,
       FILMFILE_TEST_USER_DATA: userData,
@@ -526,7 +641,7 @@ test('exporting several frames in the desktop app writes JPEGs into a folder cho
   const show =
     process.platform === 'darwin' ? 'Show in Finder' : 'Show in Folder';
   const app = await launch({
-    args: ['-r', dialogs, desktop],
+    args: ownSettings,
     env: appEnv({
       FILMFILE_FOLDER: filmFile,
       FILMFILE_TEST_USER_DATA: userData,

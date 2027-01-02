@@ -185,10 +185,7 @@ The author and copyright, set on first run and changed later (no name, D44; no l
 
 FilmFile as a Mac app, opened from the Dock rather than by starting a service and opening a browser (D54). Electron runs the service as it is, in a separate process (`utilityProcess`) on a free port of `127.0.0.1`, and opens a window on it; the web UI and API are the same ones, and still work from a browser while the app is open. The UI is laid out as an app's, with a sidebar and the whole window used, in both (D127). Electron 45's own Node.js (24) runs the service's TypeScript directly, as Node 26 does, so nothing is bundled to run it from source; the packaged app bundles it, and leaves sharp's native files outside its app archive, which they can't be loaded from. `pnpm release` numbers each version and writes its changelog in a pull request; merging it publishes the app for Macs (Apple silicon and Intel), Windows and Linux, each built and checked on its own runner, and `main` takes changes only by pull request (D110, D125, D126). Signing and updates are for later.
 
-- [ ] [FF-246 A sidebar in place of the nav bar](tasks/FF-246.md): a sidebar at the window's left edge on every page, with rolls, events, sites and equipment in sections that fold, and the page filling the rest.
-- [ ] [FF-247 The sidebar in a narrow window](tasks/FF-247.md): hidden at first, and opened over the page.
 - [ ] [FF-248 The sidebar up to the top of the Mac window](tasks/FF-248.md): no title bar, with the window's buttons over the sidebar.
-- [ ] [FF-254 Settings in the app's menu](tasks/FF-254.md): "Settings…", with ⌘, as its shortcut.
 - [ ] [FF-255 The window opens as you left it](tasks/FF-255.md): the app's window remembers its size and place.
 - [ ] [FF-196 The service on Windows](tasks/FF-196.md): `pnpm verify` passing on Windows, with its paths, renames and line endings fixed.
 - [ ] [FF-197 The Windows app](tasks/FF-197.md): the app for Windows, as a zip, built and checked in CI.
@@ -198,6 +195,9 @@ FilmFile as a Mac app, opened from the Dock rather than by starting a service an
 - [ ] [later] [FF-199 A signed Windows app](tasks/FF-199.md): signed, so SmartScreen doesn't warn.
 - [ ] [later] [FF-138 Updates](tasks/FF-138.md): the app updates itself.
 - [ ] [later] [FF-245 Prepare a release from GitHub](tasks/FF-245.md): `pnpm release` as a workflow in the Actions tab.
+- [x] [FF-254 Settings in the app's menu](tasks/FF-254.md)
+- [x] [FF-247 The sidebar in a narrow window](tasks/FF-247.md)
+- [x] [FF-246 A sidebar in place of the nav bar](tasks/FF-246.md)
 - [x] [FF-161 An Intel Mac build](tasks/FF-161.md)
 - [x] [FF-244 Publish a release](tasks/FF-244.md)
 - [x] [FF-243 Prepare a release](tasks/FF-243.md): `pnpm release minor` bumps the version and writes the changelog, in a pull request.
@@ -346,7 +346,7 @@ Key journeys, each named by the task that adds it:
 | Bulk import rolls (FF-154) | Choose a folder of two roll folders, see each roll's name, frame count, date and number in the preview, import, and find both rolls with their scans and numbers after a reload |
 | Catalogue a roll (exists, FF-103) | Create a roll, add its scans, correct a frame number, reload and find it all there; give a frame a second version, choose it with its star and see it on the contact sheet after a reload |
 | Renumber a roll (exists) | A tail-to-head roll renumbered as "last scan is frame 1, counting down", saved and reloaded |
-| Find rolls (U6, FF-108) | Switch grid and list, group and filter by shot year, close and reopen the browse panel; number only the filtered rolls |
+| Find rolls (U6, FF-108) | Switch grid and list, group and filter by shot year, hide and show the sidebar; number only the filtered rolls |
 | Re-number rolls (FF-108) | Preview filtered rolls by shot date around filed anchors and fixed numbers; apply the changes or cancel |
 | Describe a roll (U7 onwards) | Create a roll with its name, notes, date, scans, camera, film stock and lens, then find it grouped and filtered by each |
 | Organise by event (U12a–U12c, FF-130) | Create an event, put rolls in it, and browse to them by event; give it a date on the Events page; open it to see its frames from every roll, grouped by roll; later, an event inside another, whose frames show under its parent too |
@@ -384,7 +384,7 @@ Made as the work goes, from 2 November 2026, and recorded in `docs/design.md` wh
 | D20 | No "numbering confirmed" state, badge or button: a roll's numbers are simply what they are, corrected by editing or renumbering. | N7, N8 (dropped) |
 | D21 | The interface follows design A ("light table") from the options canvas. Its fonts (Inter, IBM Plex Mono) are served by the backend from installed packages, not Google Fonts, so the CSP stays `default-src 'self'`. | U2 |
 | D22 | Browser tests cover key journeys only, written against what a person sees and does (roles, labels, text), never CSS classes, test IDs, URLs or API calls, so refactoring the internals doesn't change them. Shared steps live in journey helpers. | U1 onwards |
-| D23 | The rolls page's view (grid or list), grouping and filter are kept in the page's address, the view in every history entry so back and forward restore it. The grid or list choice, and whether the browse panel is open, are also remembered in the browser for fresh visits. | U4, U6 |
+| D23 | The rolls page's view (grid or list), grouping and filter are kept in the page's address, the view in every history entry so back and forward restore it. The grid or list choice, and whether the sidebar that took the browse panel's place is hidden (D127), are also remembered in the browser for fresh visits. | U4, U6 |
 | D24 | A roll belongs to at most one event, which may be nested in another. Frames can be in events too (D25). Events come in stages: flat events (U12a), the Events page to create and edit them with dates (U12b), an event's own page of frames (U12c), then, later, sub-events (FF-130). | U12a–U12c, FF-130 |
 | D25 | Frames inherit their roll's camera, film stock, lens and events and can have their own, set in bulk on selected frames. A roll has at most one event; ~~a frame can be in several~~ a frame in at most one of its own (D50). Grouping and filtering rolls use the roll's own values; an event's page shows frames from every roll. | U14–U17 |
 | D26 | Locations are a place name with optional latitude and longitude, settable on events, rolls and frames, and inherited like the other details (design section 6). Coordinates are entered as text for now: a map picker would need map tiles from outside, which the CSP blocks (D21). | FF-133 |

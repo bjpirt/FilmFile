@@ -1,6 +1,6 @@
 import { fixtureSets } from '../../apps/backend/test/support/lab-scans.ts';
 import { expect, test } from './support/isolated-test.ts';
-import { chooseAction, createRoll } from './support/journeys.ts';
+import { chooseAction, createRoll, goTo } from './support/journeys.ts';
 
 test('bulk edit: select some of a roll’s frames, give them another camera and put them in an event, leaving the rest with the roll’s', async ({
   page,
@@ -91,8 +91,11 @@ test('bulk edit: select some of a roll’s frames, give them another camera and 
   await expect(about.getByText('Pentax MX')).toBeVisible();
 
   // The event's page has just those three frames, from a roll not itself at it.
-  await page.getByRole('link', { name: 'Events' }).click();
-  await page.getByRole('link', { name: 'Harbour walk' }).click();
+  await goTo(page, 'Events', 'All events');
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Harbour walk' })
+    .click();
   await expect(page.getByText('3 frames')).toBeVisible();
   const frames = page.getByRole('list', { name: 'Frames' });
   await expect(frames.getByRole('listitem')).toHaveCount(3);
@@ -105,7 +108,7 @@ test('bulk edit: select some of a roll’s frames, give them another camera and 
   }
 
   // Frame 4 turns out not to be part of the walk: it's put in no event, and the event has two.
-  await page.getByRole('link', { name: 'Rolls', exact: true }).click();
+  await goTo(page, 'Rolls', 'All rolls');
   await page.getByRole('link', { name: '2026-042' }).click();
   await chooseAction(page, 'Bulk actions');
   await page.getByRole('checkbox', { name: 'Select frame 4' }).click();

@@ -143,6 +143,19 @@ describe('numberingPreview', () => {
     });
   });
 
+  test('reports rolls that have no shot year, when those are what is shown', () => {
+    expect(
+      preview(
+        [
+          versioned(aRoll('2026-001')),
+          versioned(aRoll('2026-002', { shot: '2026' })),
+        ],
+        [],
+        { year: 'none', camera: undefined, film: undefined, lens: undefined },
+      ),
+    ).toEqual({ ok: false, kind: 'missing-shot-year' });
+  });
+
   test('reports rolls that have no shot year', () => {
     expect(
       preview([versioned(aRoll('2026-001'))], [], {

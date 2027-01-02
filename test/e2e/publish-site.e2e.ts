@@ -1,7 +1,7 @@
 import { fixtureSets } from '../../apps/backend/test/support/lab-scans.ts';
 import { expect, test } from './support/isolated-test.ts';
 import { journeyAccountId, journeyBucket } from './support/journey-r2.ts';
-import { createRoll } from './support/journeys.ts';
+import { createRoll, goTo } from './support/journeys.ts';
 
 test('publish a site: set the Cloudflare account in Settings and a site’s bucket, publish it, see it up to date, change and build it, see files to update, publish again and unpublish (FF-234, FF-236)', async ({
   page,
@@ -19,7 +19,7 @@ test('publish a site: set the Cloudflare account in Settings and a site’s buck
   await expect(cloudflare.getByText('Saved the account ID.')).toBeVisible();
 
   await createRoll(page, '2026-071', { scans: fixtureSets.headToTail });
-  await page.getByRole('link', { name: 'Sites' }).click();
+  await goTo(page, 'Sites', 'All sites');
   await page.getByRole('button', { name: 'New site' }).click();
   await page.getByLabel('Name').fill('Harbour');
   await page.getByRole('button', { name: 'Add site' }).click();

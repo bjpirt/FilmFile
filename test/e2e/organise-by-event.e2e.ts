@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './support/isolated-test.ts';
 import { fixtureSets } from '../../apps/backend/test/support/lab-scans.ts';
-import { createRoll } from './support/journeys.ts';
+import { createRoll, goTo } from './support/journeys.ts';
 
 // An event and rolls from a year no other journey uses, so its counts are
 // its own.
@@ -18,14 +18,14 @@ test('organise by event: put rolls in an event, date it and add another on the E
     newEvent: 'Faroe Islands',
     scans: fixtureSets.headToTail,
   });
-  await expect(page.getByText('Faroe Islands')).toBeVisible();
+  await expect(page.getByRole('main').getByText('Faroe Islands')).toBeVisible();
   await createRoll(page, '2021-502', {
     event: 'Faroe Islands',
     scans: fixtureSets.labSkippedFrame,
   });
   await createRoll(page, '2021-503');
 
-  await page.getByRole('link', { name: 'Events' }).click();
+  await goTo(page, 'Events', 'All events');
   await page.getByRole('button', { name: 'Edit Faroe Islands' }).click();
   const edit = page.getByRole('form', { name: 'Edit Faroe Islands' });
   await edit.getByLabel('Year').fill('2021');
@@ -44,7 +44,10 @@ test('organise by event: put rolls in an event, date it and add another on the E
   ).toHaveText('Shetland 20210 rolls · 0 photosEdit');
 
   // The event is its frames, from both rolls, not the rolls themselves.
-  await page.getByRole('link', { name: 'Faroe Islands' }).click();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: 'Faroe Islands' })
+    .click();
   await expect(
     page.getByRole('heading', { level: 1, name: 'Faroe Islands' }),
   ).toBeVisible();
@@ -52,22 +55,17 @@ test('organise by event: put rolls in an event, date it and add another on the E
   await expect(eventFrames(page)).toHaveCount(11);
 
   await page.getByLabel('Group by').selectOption({ label: 'Roll' });
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    '2021-501 6 frames',
-    '2021-502 5 frames',
-  ]);
+  await expect(
+    page.getByRole('main').getByRole('heading', { level: 2 }),
+  ).toHaveText(['2021-501 6 frames', '2021-502 5 frames']);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-    '2021-501 6 frames',
-    '2021-502 5 frames',
-  ]);
+  await expect(
+    page.getByRole('main').getByRole('heading', { level: 2 }),
+  ).toHaveText(['2021-501 6 frames', '2021-502 5 frames']);
 
-  // The browse panel leads to the same page.
+  // The sidebar leads to the same page.
   await page.goto('/');
-  await page
-    .getByRole('complementary', { name: 'Browse rolls' })
-    .getByRole('link', { name: /^Faroe Islands/ })
-    .click();
+  await goTo(page, 'Events', 'Faroe Islands');
   await expect(
     page.getByRole('heading', { level: 1, name: 'Faroe Islands' }),
   ).toBeVisible();
