@@ -1,5 +1,6 @@
 import { escapeHtml } from './escape-html.ts';
-import { isOtherPhotos, type SiteGroup } from './site-groups.ts';
+import { cardHtml, countOf } from './render-card.ts';
+import { isOtherPhotos, shownDate, type SiteGroup } from './site-groups.ts';
 import type { SiteOptions } from './site-options.ts';
 import { sitePageShell } from './site-page-shell.ts';
 import { yearAndMonth } from './year-and-month.ts';
@@ -8,27 +9,18 @@ import { eventSections } from './event-sections.ts';
 /** What the home page says when the site has no photos. */
 export const noPhotosText = 'This site has no photos yet.';
 
-/** A cover is cropped upright, about half the page wide at most. */
-const coverSizes = '(max-width: 40rem) 90vw, 50vw';
-
-const count = (n: number, one: string) =>
-  `${String(n)} ${one}${n === 1 ? '' : 's'}`;
-
-function cardHtml(group: SiteGroup): string {
-  const cover = group.best[0];
-  const first = cover?.images[0];
-  const img =
-    cover === undefined || first === undefined
-      ? ''
-      : `<img class="cover" src="${escapeHtml(first.src)}" srcset="${cover.images
-          .map((image) => `${escapeHtml(image.src)} ${String(image.width)}w`)
-          .join(', ')}" sizes="${coverSizes}" alt="" loading="lazy">`;
-  const { month } = yearAndMonth(group.date);
-  const meta = [month, count(group.photos.length, 'photo')]
-    .filter((part) => part !== undefined)
-    .map((part) => escapeHtml(part))
-    .join(' · ');
-  return `<li class="card"><a href="${escapeHtml(group.path)}">${img}<h3>${escapeHtml(group.label.heading)}</h3><p>${meta}</p></a></li>`;
+function eventCard(group: SiteGroup, options: SiteOptions): string {
+  const { month } = yearAndMonth(shownDate(group, options));
+  return cardHtml({
+    href: group.path,
+    heading: group.label.heading,
+    level: 3,
+    meta: [month, countOf(group.photos.length, 'photo')]
+      .filter((part) => part !== undefined)
+      .join(' · '),
+    cover: group.best[0],
+    root: '',
+  });
 }
 
 /**
@@ -49,7 +41,7 @@ export function renderHomePage(
       : eventSections(events)
           .map(
             ({ heading, groups }) =>
-              `<section class="year"><h2>${escapeHtml(heading)}</h2><ul class="cards">${groups.map(cardHtml).join('')}</ul></section>`,
+              `<section class="year"><h2>${escapeHtml(heading)}</h2><ul class="cards">${groups.map((group) => eventCard(group, options)).join('')}</ul></section>`,
           )
           .join('\n');
   return sitePageShell({
@@ -60,8 +52,8 @@ export function renderHomePage(
     root: '',
     nameIsHeading: true,
     aside: `<p class="site-count">${[
-      ...(named === 0 ? [] : [count(named, 'event')]),
-      count(photos, 'photograph'),
+      ...(named === 0 ? [] : [countOf(named, 'event')]),
+      countOf(photos, 'photograph'),
     ].join(' · ')}</p>`,
     body,
   });

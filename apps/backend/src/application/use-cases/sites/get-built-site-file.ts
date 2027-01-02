@@ -18,12 +18,12 @@ const contentTypes: Readonly<Record<string, string>> = {
 };
 
 /**
- * The home page, an event's page and its frames' pages (D104,
- * D105), or a file in `assets/` or `images/`, with names that can't climb out
+ * The home page, an event's page and its frames' pages (D104, D105), those
+ * for cameras, lenses and film stocks (D129), or a file in `assets/` or `images/`, with names that can't climb out
  * of them.
  */
 const served =
-  /^(?:index\.html|events\/[A-Za-z0-9_-][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)?\.html|(?:assets|images)\/[A-Za-z0-9_-][A-Za-z0-9._-]*)$/;
+  /^(?:index\.html|(?:cameras|lenses|films)\/[A-Za-z0-9_-][A-Za-z0-9._-]*\.html|events\/[A-Za-z0-9_-][A-Za-z0-9._-]*(?:\/[A-Za-z0-9_-][A-Za-z0-9._-]*)?\.html|(?:assets|images)\/[A-Za-z0-9_-][A-Za-z0-9._-]*)$/;
 
 /**
  * A file of a built site, to open the site in the browser (FF-120). Only what

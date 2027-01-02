@@ -66,7 +66,23 @@ test('build a site: make one of two rolls’ frames, build it, open it in the br
     0,
   );
   // Its camera is shown under it, as a new site shows camera, lens and film.
-  await expect(site.getByText('Olympus OM-2')).toBeVisible();
+  // It leads to everything shot on it, and on to all cameras (D129).
+  await site.getByRole('link', { name: 'Olympus OM-2' }).click();
+  await expect(
+    site.getByRole('heading', { name: 'Olympus OM-2', level: 1 }),
+  ).toBeVisible();
+  await expect(site.getByText('6 photos · All cameras')).toBeVisible();
+  await site.getByRole('link', { name: 'All cameras' }).click();
+  await expect(
+    site.getByRole('heading', { name: 'Cameras', level: 1 }),
+  ).toBeVisible();
+  await site.getByRole('link', { name: /Olympus OM-2/ }).click();
+  // A photo there opens its page in its event.
+  await site.locator('.photo a').first().click();
+  await expect(site.getByText('1 / 6')).toBeVisible();
+  await expect(
+    site.getByRole('link', { name: '← Westfjords walk' }),
+  ).toBeVisible();
   await site.keyboard.press('ArrowRight');
   await expect(site.getByText('2 / 6')).toBeVisible();
   // On a phone the filmstrip scrolls so the frame shown is in its middle

@@ -23,7 +23,6 @@ function frameId(name: string): FrameId {
 function aPhoto(name: string, roll: GroupLabel, event?: GroupLabel): SitePhoto {
   return {
     frame: frameId(name),
-    alt: name,
     images: [],
     width: 3,
     height: 2,
@@ -32,11 +31,12 @@ function aPhoto(name: string, roll: GroupLabel, event?: GroupLabel): SitePhoto {
     roll,
     ...(event === undefined ? {} : { event }),
     details: {},
+    shotWith: {},
   };
 }
 
 const names = (photos: readonly SitePhoto[]) =>
-  photos.map((photo) => photo.alt);
+  photos.map((photo) => photo.file);
 
 test('one ungrouped list when not grouping', () => {
   const photos = [aPhoto('1', rollA), aPhoto('2', rollB)];

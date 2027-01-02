@@ -34,7 +34,6 @@ const storedManifest = z.object({
         (value) => typeof value === 'string' && isFrameId(value),
         'must be a ULID',
       ),
-      alt: z.string(),
       images: z.array(
         z.object({
           src: z.string(),
@@ -55,6 +54,14 @@ const storedManifest = z.object({
         lens: z.string().optional(),
         film: z.string().optional(),
       }),
+      // Not in a site.json from before these had pages (FF-251).
+      shotWith: z
+        .object({
+          camera: z.string().optional(),
+          lens: z.string().optional(),
+          film: z.string().optional(),
+        })
+        .default({}),
     }),
   ),
 });
@@ -77,7 +84,6 @@ export function parseSiteManifestFile(text: string): SiteManifest {
     options: stored.options,
     photos: stored.photos.map((photo) => ({
       frame: photo.frame,
-      alt: photo.alt,
       images: photo.images,
       width: photo.width,
       height: photo.height,
@@ -101,6 +107,17 @@ export function parseSiteManifestFile(text: string): SiteManifest {
         ...(photo.details.film === undefined
           ? {}
           : { film: photo.details.film }),
+      },
+      shotWith: {
+        ...(photo.shotWith.camera === undefined
+          ? {}
+          : { camera: photo.shotWith.camera }),
+        ...(photo.shotWith.lens === undefined
+          ? {}
+          : { lens: photo.shotWith.lens }),
+        ...(photo.shotWith.film === undefined
+          ? {}
+          : { film: photo.shotWith.film }),
       },
     })),
   };

@@ -1,4 +1,6 @@
 import { escapeHtml } from './escape-html.ts';
+import { photoName } from './photo-name.ts';
+import { shotWithPath } from './shot-with.ts';
 import type { SiteGroup } from './site-groups.ts';
 import type { CaptionField, SiteOptions } from './site-options.ts';
 import { allEventsLink, sitePageShell, tabTitle } from './site-page-shell.ts';
@@ -42,6 +44,22 @@ const detailLabels: readonly (readonly [CaptionField, string])[] = [
   ['film', 'Film stock'],
 ];
 
+/** A camera, lens or film stock leads to its page (D129); a date is only words. */
+function linked(
+  photo: SitePhoto,
+  field: CaptionField,
+  text: string,
+  options: SiteOptions,
+): string {
+  const path =
+    field === 'title' || field === 'shot'
+      ? undefined
+      : shotWithPath(photo, field, options);
+  return path === undefined
+    ? escapeHtml(text)
+    : `<a href="${escapeHtml(root + path)}">${escapeHtml(text)}</a>`;
+}
+
 /**
  * The details chosen for the site, always shown, each a label over its
  * value; the date shot is among them only when there's no title line for it.
@@ -55,7 +73,9 @@ function detailsHtml(
     const text = chosen(photo, options, field);
     return text === undefined || (field === 'shot' && withCaption)
       ? []
-      : [`<div><dt>${label}</dt><dd>${escapeHtml(text)}</dd></div>`];
+      : [
+          `<div><dt>${label}</dt><dd>${linked(photo, field, text, options)}</dd></div>`,
+        ];
   });
   return items.length === 0
     ? ''
@@ -77,8 +97,12 @@ function stepHtml(
   return `<a class="step ${kind}" href="${pageOf(photo)}" aria-label="${label}">${mark}</a>`;
 }
 
-function filmstripHtml(group: SiteGroup, shown: SitePhoto): string {
-  const links = group.photos.map((photo) => {
+function filmstripHtml(
+  group: SiteGroup,
+  shown: SitePhoto,
+  options: SiteOptions,
+): string {
+  const links = group.photos.map((photo, index) => {
     const thumb = photo.images[0]?.src;
     const current = photo === shown ? ' aria-current="page"' : '';
     const img =
@@ -86,7 +110,7 @@ function filmstripHtml(group: SiteGroup, shown: SitePhoto): string {
         ? ''
         : // Sized, so the strip is laid out (and centred) before they load.
           `<img src="${image(thumb)}" width="${String(photo.width)}" height="${String(photo.height)}" alt="" loading="lazy">`;
-    return `<a href="${pageOf(photo)}" aria-label="${escapeHtml(photo.alt)}"${current}>${img}</a>`;
+    return `<a href="${pageOf(photo)}" aria-label="${escapeHtml(photoName(group, index, options))}"${current}>${img}</a>`;
   });
   return `<nav class="filmstrip" aria-label="Filmstrip">${links.join('')}</nav>`;
 }
@@ -95,8 +119,9 @@ function filmstripHtml(group: SiteGroup, shown: SitePhoto): string {
  * A frame's own page, like the app's frame view (D105, D107): a way back to
  * its event and its place there, a filmstrip of the event's frames, the photo
  * large between Previous and Next, its title (when it has one) and its other
- * details under it. Every link works without the script, which adds keys and
- * swiping.
+ * details under it. On a phone or tablet the photo fills the screen with the
+ * rest over it (D128), which the stylesheet does. Every link works without the
+ * scripts, which add keys, swiping and hiding what's over the photo.
  */
 export function renderFramePage(
   group: SiteGroup,
@@ -111,24 +136,32 @@ export function renderFramePage(
   const srcset = photo.images
     .map((size) => `${image(size.src)} ${String(size.width)}w`)
     .join(', ');
+  const name = photoName(group, index, options);
   const caption = captionHtml(photo, options);
   const details = detailsHtml(photo, options, caption !== '');
-  const info =
-    caption === '' && details === ''
+  // The page's foot isn't shown over a phone's photo, so the notice is here too.
+  const notice =
+    options.copyright === ''
       ? ''
-      : `<figcaption class="frame-info">${caption}${details}</figcaption>`;
+      : `<p class="frame-notice">${escapeHtml(options.copyright)}</p>`;
+  const words = caption + details;
+  const info =
+    words + notice === ''
+      ? ''
+      : `<figcaption class="frame-info${words === '' ? ' only-notice' : ''}">${words}${notice}</figcaption>`;
   return sitePageShell({
-    title: tabTitle(photo.alt, options.title),
+    title: tabTitle(name, options.title),
     siteName: options.title,
     copyright: options.copyright,
     root,
     nameIsHeading: false,
     aside: allEventsLink(root),
     body: `<div class="frame-bar"><a class="back" href="../${escapeHtml(group.label.file)}.html">← ${escapeHtml(group.label.heading)}</a><p class="place">${String(index + 1)} / ${String(group.photos.length)}</p></div>
-${filmstripHtml(group, photo)}
+${filmstripHtml(group, photo, options)}
 <div class="frame-stage">
-<figure class="frame-figure"><div class="frame-photo">${stepHtml(group.photos[index - 1], 'previous')}<img src="${image(widest.src)}" srcset="${srcset}" sizes="100vw" width="${String(photo.width)}" height="${String(photo.height)}" alt="${escapeHtml(photo.alt)}">${stepHtml(group.photos[index + 1], 'next')}</div>${info}</figure>
+<figure class="frame-figure"><div class="frame-photo">${stepHtml(group.photos[index - 1], 'previous')}<img src="${image(widest.src)}" srcset="${srcset}" sizes="100vw" width="${String(photo.width)}" height="${String(photo.height)}" alt="${escapeHtml(name)}">${stepHtml(group.photos[index + 1], 'next')}</div>${info}</figure>
 </div>`,
+    head: `<script src="${root}assets/details.js"></script>\n`,
     after: `<script src="${root}assets/site.js"></script>\n`,
   });
 }

@@ -189,6 +189,45 @@ test('renames the site, and the address follows its new slug', async () => {
   expect(archive.sites.map((site) => site.slug)).toEqual(['iceland-2026']);
 });
 
+test.each([
+  [
+    'a rule is being saved',
+    () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Add a rule ▾' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Rated at least' }));
+    },
+  ],
+  [
+    'it is being renamed',
+    () => {
+      fireEvent.change(screen.getByLabelText('Name'), {
+        target: { value: 'Iceland 2026' },
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Rename' }));
+    },
+  ],
+])(
+  'stays where you have gone when you leave while %s',
+  async (_case, change) => {
+    const archive = archiveWith();
+    window.history.replaceState(null, '', '/sites/iceland');
+    renderPage(archive);
+    await screen.findByText('2 frames match');
+    const release = archive.holdSiteUpdates();
+    change();
+
+    window.history.pushState(null, '', '/sites');
+    release();
+
+    await waitFor(() => {
+      expect(archive.siteUpdates).toHaveLength(1);
+    });
+    // The page hears of the save just after the archive has it.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(window.location.pathname).toBe('/sites');
+  },
+);
+
 test('says so when another site already has the new name, saving nothing', async () => {
   const archive = archiveWith({
     sites: [aSite, { ...aSite, id: 'S2', slug: 'norway', name: 'Norway' }],

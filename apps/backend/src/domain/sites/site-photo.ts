@@ -30,11 +30,19 @@ export interface PhotoDetails {
   readonly film?: string;
 }
 
+/**
+ * The slugs of what a photo was shot with, each naming its page on the site
+ * (D129); present whenever the detail of the same name is.
+ */
+export interface ShotWith {
+  readonly camera?: string;
+  readonly lens?: string;
+  readonly film?: string;
+}
+
 /** A frame as the site shows it. */
 export interface SitePhoto {
   readonly frame: FrameId;
-  /** What a screen reader says for it, such as "Roll 2026-004, frame 12". */
-  readonly alt: string;
   /** Its sizes, narrowest first; the widest is the one its frame page shows. */
   readonly images: readonly SiteImage[];
   /** The widest image's shape, so the page keeps its place as images load. */
@@ -48,4 +56,5 @@ export interface SitePhoto {
   /** Absent when the frame is in no event. */
   readonly event?: GroupLabel;
   readonly details: PhotoDetails;
+  readonly shotWith: ShotWith;
 }

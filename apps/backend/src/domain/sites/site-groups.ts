@@ -1,4 +1,6 @@
 import { groupPhotos } from './group-photos.ts';
+import { byRating } from './by-rating.ts';
+import type { SiteOptions } from './site-options.ts';
 import type { GroupLabel, SitePhoto } from './site-photo.ts';
 import { yearAndMonth } from './year-and-month.ts';
 
@@ -11,7 +13,7 @@ export interface SiteGroup {
   readonly photos: readonly SitePhoto[];
   /** Its three highest rated photos, the earliest first among equals. */
   readonly best: readonly SitePhoto[];
-  /** The date its card shows: an event's own, else its first frame's; a year's other photos, the year. */
+  /** The date it's filed under: an event's own, else its first frame's; a year's other photos, the year. `shownDate` says what's shown. */
   readonly date?: string;
 }
 
@@ -21,6 +23,20 @@ const otherPhotosFile = '_no-event';
 /** Whether a group is frames in no event ("Other photos"), not an event. */
 export function isOtherPhotos(group: SiteGroup): boolean {
   return group.label.file.startsWith(otherPhotosFile);
+}
+
+/**
+ * The date shown for an event: its own, whatever is ticked, else the one it
+ * takes from its first frame, only when Date shot is ticked (D130).
+ */
+export function shownDate(
+  group: SiteGroup,
+  options: SiteOptions,
+): string | undefined {
+  return (
+    group.label.detail ??
+    (options.captions.includes('shot') ? group.date : undefined)
+  );
 }
 
 /**
@@ -99,9 +115,7 @@ export function siteGroups(photos: readonly SitePhoto[]): SiteGroup[] {
     label,
     path: `events/${label.file}.html`,
     photos: inIt,
-    best: [...inIt]
-      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-      .slice(0, 3),
+    best: byRating(inIt).slice(0, 3),
     ...rest,
   }));
 }

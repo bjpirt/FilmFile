@@ -27,7 +27,6 @@ function frameId(name: string): FrameId {
 function aPhoto(name: string, hash = 'a', title = ''): SitePhoto {
   return {
     frame: frameId(name),
-    alt: name,
     images: [{ src: `images/${name}-${hash}.jpg`, width: 640, madeFrom: hash }],
     width: 3,
     height: 2,
@@ -35,6 +34,7 @@ function aPhoto(name: string, hash = 'a', title = ''): SitePhoto {
     rating: null,
     roll: { key: 'r', heading: 'Roll', file: 'r' },
     details: title === '' ? {} : { title },
+    shotWith: {},
   };
 }
 
@@ -65,6 +65,7 @@ test('the same frames, words and options are up to date and need nothing made', 
 test('does not mistake the order of a photo’s fields for a change', () => {
   const photo = aPhoto('1', 'a', 'Beach');
   const shuffled: SitePhoto = {
+    shotWith: photo.shotWith,
     details: photo.details,
     roll: photo.roll,
     rating: photo.rating,
@@ -72,7 +73,6 @@ test('does not mistake the order of a photo’s fields for a change', () => {
     height: photo.height,
     width: photo.width,
     images: photo.images,
-    alt: photo.alt,
     frame: photo.frame,
   };
   expect(planSiteBuild(built(photo), [shuffled], options).status.state).toBe(

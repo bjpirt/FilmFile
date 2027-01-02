@@ -19,7 +19,6 @@ const manifest: SiteManifest = {
   photos: [
     {
       frame: checked('01JD8M2KZXQ4T6V8W0Y1A3C5E7', isFrameId),
-      alt: 'Roll 2026-014, frame 1',
       images: [{ src: 'images/a.jpg', width: 480, madeFrom: 'abc' }],
       width: 480,
       height: 320,
@@ -32,7 +31,18 @@ const manifest: SiteManifest = {
         detail: '2026',
         file: 'iceland',
       },
-      details: { title: 'Black beach', shot: '12 Sep 2026' },
+      details: {
+        title: 'Black beach',
+        shot: '12 Sep 2026',
+        camera: 'Leica M6',
+        lens: 'Summicron 50',
+        film: 'Portra 400',
+      },
+      shotWith: {
+        camera: 'leica-m6',
+        lens: 'summicron-50',
+        film: 'portra-400',
+      },
     },
   ],
 };

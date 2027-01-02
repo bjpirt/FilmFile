@@ -305,15 +305,6 @@ export class BuildSite {
         event === undefined ? undefined : eventGroupLabel(event);
       photos.push({
         frame: frame.id,
-        // A site never names a roll (D107): the frame's title, else where or
-        // when it was taken.
-        alt:
-          frame.title ??
-          (event === undefined
-            ? details.shot === undefined
-              ? 'Photo'
-              : `Photo from ${shotLabel(details.shot.value)}`
-            : `Photo from ${event.name}`),
         images,
         width: widest.width,
         height: widest.height,
@@ -329,6 +320,11 @@ export class BuildSite {
           ...(camera === undefined ? {} : { camera: cameraLabel(camera) }),
           ...(lens === undefined ? {} : { lens: lensLabel(lens) }),
           ...(film === undefined ? {} : { film: filmStockLabel(film) }),
+        },
+        shotWith: {
+          ...(camera === undefined ? {} : { camera: camera.slug }),
+          ...(lens === undefined ? {} : { lens: lens.slug }),
+          ...(film === undefined ? {} : { film: film.slug }),
         },
       });
     }

@@ -39,7 +39,6 @@ const iceland: GroupLabel = {
 function aPhoto(name: string, extra: Partial<SitePhoto> = {}): SitePhoto {
   return {
     frame: frameId(name),
-    alt: `Frame ${name}`,
     images: [
       { src: `images/${name}-640.jpg`, width: 640, madeFrom: `h${name}a` },
       { src: `images/${name}-1600.jpg`, width: 1600, madeFrom: `h${name}b` },
@@ -50,6 +49,7 @@ function aPhoto(name: string, extra: Partial<SitePhoto> = {}): SitePhoto {
     rating: null,
     roll: westfjords,
     details: { shot: '12 Sep 2026' },
+    shotWith: {},
     ...extra,
   };
 }
@@ -86,6 +86,7 @@ describe('the files', () => {
       'events/_no-event-2026/2-F2.html',
       'assets/site.css',
       'assets/site.js',
+      'assets/details.js',
     ]);
   });
 
@@ -94,6 +95,7 @@ describe('the files', () => {
       'index.html',
       'assets/site.css',
       'assets/site.js',
+      'assets/details.js',
     ]);
     expect(file([], 'index.html')).toContain(noPhotosText);
   });
@@ -221,15 +223,19 @@ describe('the home page', () => {
     expect(html).toContain('<img class="cover" src="images/2-640.jpg"');
   });
 
-  test('an event with no date takes its year and month from its first frame', () => {
-    const html = file(
-      [aPhoto('1', { event: noDate, details: { shot: '3 Mar 2025' } })],
-      'index.html',
-    );
-    expect(sectionsOf(html)).toEqual([
-      { year: '2025', cards: ['Iceland 2026'] },
-    ]);
-    expect(html).toContain('<p>Mar · 1 photo</p>');
+  test('an event with no date is under its first frame’s year, and shows that month only when Date shot is ticked (D130)', () => {
+    const photos = [
+      aPhoto('1', { event: noDate, details: { shot: '3 Mar 2025' } }),
+    ];
+    const ticked = file(photos, 'index.html', { captions: ['shot'] });
+    const unticked = file(photos, 'index.html', { captions: [] });
+    for (const html of [ticked, unticked]) {
+      expect(sectionsOf(html)).toEqual([
+        { year: '2025', cards: ['Iceland 2026'] },
+      ]);
+    }
+    expect(ticked).toContain('<p>Mar · 1 photo</p>');
+    expect(unticked).toContain('<p>1 photo</p>');
   });
 
   test('frames in no event are "Other <year> photos", after that year’s events, leading to their own page', () => {
@@ -259,7 +265,7 @@ describe('the home page', () => {
     const photos = [aPhoto('1'), aPhoto('2')];
     const page = file(photos, 'events/_no-event-2026.html');
     expect(page).toContain('<h1>Other 2026 photos</h1>');
-    expect(page).toContain('<a href="_no-event-2026/1-F1.html">');
+    expect(page).toContain('<a href="../events/_no-event-2026/1-F1.html">');
     expect(file(photos, 'events/_no-event-2026/2-F2.html')).toContain(
       '<a class="back" href="../_no-event-2026.html">← Other 2026 photos</a>',
     );
@@ -340,13 +346,16 @@ describe('an event’s page', () => {
     ).not.toContain('class="neighbours"');
   });
 
-  test('an event with no date is dated by its first frame, and other photos by nothing but their count', () => {
+  test('an event with no date is dated by its first frame when Date shot is ticked, and other photos by nothing but their count', () => {
+    const undated = [
+      aPhoto('1', { event: noDate, details: { shot: 'May 2019' } }),
+    ];
     expect(
-      file(
-        [aPhoto('1', { event: noDate, details: { shot: 'May 2019' } })],
-        'events/iceland.html',
-      ),
+      file(undated, 'events/iceland.html', { captions: ['shot'] }),
     ).toContain('<p class="group-meta">May 2019 · 1 photo</p>');
+    expect(file(undated, 'events/iceland.html', { captions: [] })).toContain(
+      '<p class="group-meta">1 photo</p>',
+    );
     expect(file([aPhoto('1')], 'events/_no-event-2026.html')).toContain(
       '<p class="group-meta">1 photo</p>',
     );
@@ -357,11 +366,11 @@ describe('an event’s page', () => {
       [aPhoto('1', { details: { title: 'Black beach', shot: '12 Sep 2026' } })],
       'events/_no-event-2026.html',
     );
-    expect(html).toContain('<a href="_no-event-2026/1-F1.html">');
+    expect(html).toContain('<a href="../events/_no-event-2026/1-F1.html">');
     expect(html).toContain(
       'srcset="../images/1-640.jpg 640w, ../images/1-1600.jpg 1600w"',
     );
-    expect(html).toContain('alt="Frame 1"');
+    expect(html).toContain('alt="Black beach"');
     expect(html).toContain('class="photo shape-14995"');
     expect(html).toContain('<link rel="stylesheet" href="../assets/site.css">');
     expect(html).not.toContain('<figcaption>');
@@ -381,7 +390,7 @@ describe('a frame’s page', () => {
 
   test('has the site’s header, a way back to its event, and its place', () => {
     const html = framePage('2');
-    expect(html).toContain('<title>Frame 2 · Iceland highlights</title>');
+    expect(html).toContain('<title>Photo 2 of 3 · Iceland highlights</title>');
     expect(html).toContain(
       '<p class="site-name"><a href="../../index.html">Iceland highlights</a></p>',
     );
@@ -396,7 +405,7 @@ describe('a frame’s page', () => {
 
   test('shows the photo large, from the site’s sizes', () => {
     expect(framePage('2')).toContain(
-      '<img src="../../images/2-1600.jpg" srcset="../../images/2-640.jpg 640w, ../../images/2-1600.jpg 1600w" sizes="100vw" width="1600" height="1067" alt="Frame 2">',
+      '<img src="../../images/2-1600.jpg" srcset="../../images/2-640.jpg 640w, ../../images/2-1600.jpg 1600w" sizes="100vw" width="1600" height="1067" alt="Photo 2 of 3">',
     );
   });
 
@@ -420,9 +429,9 @@ describe('a frame’s page', () => {
       )?.[1] ?? '';
     expect(strip.match(/<a /g)).toHaveLength(3);
     expect(strip).toContain(
-      '<a href="2-F2.html" aria-label="Frame 2" aria-current="page"><img src="../../images/2-640.jpg" width="1600" height="1067" alt="" loading="lazy"></a>',
+      '<a href="2-F2.html" aria-label="Photo 2 of 3" aria-current="page"><img src="../../images/2-640.jpg" width="1600" height="1067" alt="" loading="lazy"></a>',
     );
-    expect(strip).toContain('<a href="1-F1.html" aria-label="Frame 1">');
+    expect(strip).toContain('<a href="1-F1.html" aria-label="Photo 1 of 3">');
   });
 
   test('puts the filmstrip above the photo, under the bar (FF-190)', () => {
@@ -511,6 +520,30 @@ describe('a frame’s page', () => {
     );
   });
 
+  test('has the script that says whether the details are showing, before anything is drawn (D128)', () => {
+    const html = framePage('2');
+    expect(html.indexOf('<script src="../../assets/details.js">')).toBeLessThan(
+      html.indexOf('</head>'),
+    );
+    expect(html).toContain('<script src="../../assets/details.js">');
+  });
+
+  test('has the copyright notice with the details, for a phone, and marked when it’s alone there (D128)', () => {
+    const copyright = '© Ben & Co';
+    expect(framePage('2', three, { copyright })).toContain(
+      '<figcaption class="frame-info only-notice"><p class="frame-notice">© Ben &amp; Co</p></figcaption>',
+    );
+    const withCamera = [aPhoto('1', { details: { camera: 'Leica M6' } })];
+    expect(
+      file(withCamera, 'events/_no-event/1-F1.html', {
+        copyright,
+        captions: ['camera'],
+      }),
+    ).toContain(
+      '<figcaption class="frame-info"><dl class="frame-details"><div><dt>Camera</dt><dd>Leica M6</dd></div></dl><p class="frame-notice">© Ben &amp; Co</p></figcaption>',
+    );
+  });
+
   test('has the script that steps by key and swipe, from the folder two up', () => {
     expect(framePage('2')).toContain(
       '<script src="../../assets/site.js"></script>',
@@ -529,6 +562,131 @@ describe('a frame’s page', () => {
   });
 });
 
+test('with nothing ticked, no detail of a photo is in any page, hidden text included (D130)', () => {
+  const details = {
+    title: 'Black beach',
+    shot: '14 Sep 2026',
+    camera: 'Leica M6',
+    lens: 'Summicron 50',
+    film: 'Portra 400',
+  };
+  const made = files(
+    [aPhoto('1', { event: noDate, details }), aPhoto('2', { details })],
+    { captions: [] },
+  );
+  for (const { path, content } of made.filter((f) =>
+    f.path.endsWith('.html'),
+  )) {
+    for (const detail of [...Object.values(details), 'Sep']) {
+      expect(content, path).not.toContain(detail);
+    }
+  }
+});
+
+describe('the pages of what photos were shot with (D129)', () => {
+  const leica = {
+    details: { shot: '12 Sep 2026', camera: 'Leica M6', film: 'Portra 400' },
+    shotWith: { camera: 'leica-m6', film: 'portra-400' },
+  };
+  const nikon = {
+    details: { shot: 'Aug 2025', camera: 'Nikon FE' },
+    shotWith: { camera: 'nikon-fe' },
+  };
+  const photos = [
+    aPhoto('1', { event: cornwall, ...leica }),
+    aPhoto('2', { event: cornwall, ...nikon }),
+    aPhoto('3', { event: iceland, ...leica, rating: 3 }),
+    aPhoto('4', { event: iceland, ...leica }),
+    aPhoto('5'),
+  ];
+  const ticked: Partial<SiteOptions> = { captions: ['camera', 'film'] };
+  const pathsUnder = (folder: string, over: Partial<SiteOptions>) =>
+    files(photos, over)
+      .map((made) => made.path)
+      .filter((path) => path.startsWith(folder));
+
+  test('each camera has a page, and all of them one, only when Camera is ticked', () => {
+    expect(pathsUnder('cameras/', ticked)).toEqual([
+      'cameras/index.html',
+      'cameras/leica-m6.html',
+      'cameras/nikon-fe.html',
+    ]);
+    expect(pathsUnder('films/', ticked)).toEqual([
+      'films/index.html',
+      'films/portra-400.html',
+    ]);
+    // No photo has a lens, and Camera alone unticked takes its pages away.
+    expect(pathsUnder('lenses/', { captions: ['lens'] })).toEqual([]);
+    expect(pathsUnder('cameras/', { captions: ['film'] })).toEqual([]);
+  });
+
+  test('has its photos from every event, the newest event first, each opening its page in its event', () => {
+    const html = file(photos, 'cameras/leica-m6.html', ticked);
+    expect(html).toContain('<title>Leica M6 · Iceland highlights</title>');
+    expect(html).toContain(
+      '<h1>Leica M6</h1><p class="group-meta">3 photos · <a href="index.html">All cameras</a></p>',
+    );
+    expect(
+      [...html.matchAll(/<a href="(\.\.\/events[^"]*)">/g)].map((m) => m[1]),
+    ).toEqual([
+      '../events/iceland/3-F3.html',
+      '../events/iceland/4-F4.html',
+      '../events/cornwall/1-F1.html',
+    ]);
+    expect(html).toContain('alt="Iceland 2026, photo 2 of 2"');
+    expect(html).toContain(
+      '<a class="all-events" href="../index.html">All events</a>',
+    );
+  });
+
+  test('all of them are cards by name, each with its highest rated photo and its count', () => {
+    const html = file(photos, 'cameras/index.html', ticked);
+    expect(html).toContain(
+      '<h1>Cameras</h1><p class="group-meta">2 cameras</p>',
+    );
+    expect(
+      [...html.matchAll(/<h2>([^<]*)<\/h2><p>([^<]*)<\/p>/g)].map((m) => [
+        m[1],
+        m[2],
+      ]),
+    ).toEqual([
+      ['Leica M6', '3 photos'],
+      ['Nikon FE', '1 photo'],
+    ]);
+    expect(html).toContain(
+      '<a href="../cameras/leica-m6.html"><img class="cover" src="../images/3-640.jpg"',
+    );
+    expect(file(photos, 'films/index.html', ticked)).toContain(
+      '<h1>Film stocks</h1><p class="group-meta">1 film stock</p>',
+    );
+  });
+
+  test('a photo’s camera and film stock link to their pages, and its date doesn’t', () => {
+    const html = file(photos, 'events/cornwall/1-F1.html', {
+      captions: ['shot', 'camera', 'film'],
+    });
+    expect(html).toContain('<dt>Date shot</dt><dd>12 Sep 2026</dd>');
+    expect(html).toContain(
+      '<dt>Camera</dt><dd><a href="../../cameras/leica-m6.html">Leica M6</a></dd>',
+    );
+    expect(html).toContain(
+      '<dt>Film stock</dt><dd><a href="../../films/portra-400.html">Portra 400</a></dd>',
+    );
+  });
+
+  test('a camera called Index doesn’t take the place of the page of all cameras', () => {
+    const index = aPhoto('1', {
+      details: { camera: 'Index' },
+      shotWith: { camera: 'index' },
+    });
+    expect(
+      files([index], ticked)
+        .map((made) => made.path)
+        .filter((path) => path.startsWith('cameras/')),
+    ).toEqual(['cameras/index.html', 'cameras/_index.html']);
+  });
+});
+
 test('sets a photo’s shape in the stylesheet, once for each shape', () => {
   const css = file(
     [aPhoto('1'), aPhoto('2'), aPhoto('3', { width: 1000, height: 1000 })],
@@ -541,9 +699,8 @@ test('sets a photo’s shape in the stylesheet, once for each shape', () => {
 
 test('escapes every word that came from the archive', () => {
   const photo = aPhoto('1', {
-    alt: '"><script>x</script>',
     roll: { ...westfjords, heading: '<i>Roll</i>' },
-    details: { title: '<b>Bold</b>' },
+    details: { title: '"><script>x</script><b>Bold</b>' },
   });
   const all = files([photo], { title: 'A & B' })
     .map((made) => made.content)
@@ -574,7 +731,7 @@ describe('the title and copyright notice (D108)', () => {
       '<title>Iceland 2026</title>',
     );
     expect(file(photos, 'events/iceland/1-F1.html', blank)).toContain(
-      '<title>Frame 1</title>',
+      '<title>Iceland 2026, photo 1 of 1</title>',
     );
   });
 

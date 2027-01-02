@@ -2,10 +2,16 @@ import { shapeClass, shapeOf } from './photo-shape.ts';
 import { renderFramePage } from './render-frame-page.ts';
 import { renderGroupPage } from './render-group-page.ts';
 import { renderHomePage } from './render-home-page.ts';
+import {
+  renderAllShotWithPage,
+  renderShotWithPage,
+} from './render-shot-with-pages.ts';
+import { allOfKindPath, shotWithGroups } from './shot-with.ts';
 import { eventSections } from './event-sections.ts';
 import { siteGroups, type SiteGroup } from './site-groups.ts';
 import type { SiteOptions } from './site-options.ts';
 import type { SitePhoto } from './site-photo.ts';
+import { siteDetailsScript } from './site-details-script.ts';
 import { siteScript } from './site-script.ts';
 import { siteStylesheet } from './site-stylesheet.ts';
 
@@ -31,7 +37,8 @@ function stylesheetFor(photos: readonly SitePhoto[]): string {
 /**
  * The files of a site that are text (the images are made apart, and
  * `site.json` is its manifest's): the home page (D107), a page for each event
- * and for each frame in it (D105), the stylesheet and the script.
+ * and for each frame in it (D105), those for what the photos were shot with
+ * (D129), the stylesheet and the scripts.
  * The same inputs make byte-identical files.
  */
 export function renderSite(
@@ -57,7 +64,23 @@ export function renderSite(
         content: renderFramePage(group, index, options),
       })),
     ]),
+    ...(['camera', 'lens', 'film'] as const).flatMap((kind) => {
+      const groups = shotWithGroups(ordered, kind, options);
+      return groups.length === 0
+        ? []
+        : [
+            {
+              path: allOfKindPath(kind),
+              content: renderAllShotWithPage(kind, groups, options),
+            },
+            ...groups.map((group) => ({
+              path: group.path,
+              content: renderShotWithPage(group, options),
+            })),
+          ];
+    }),
     { path: 'assets/site.css', content: stylesheetFor(photos) },
     { path: 'assets/site.js', content: siteScript },
+    { path: 'assets/details.js', content: siteDetailsScript },
   ];
 }
