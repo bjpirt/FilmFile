@@ -234,6 +234,53 @@ test('on a Mac, the page runs to the top of the window, clear of its buttons (FF
   await app.close();
 });
 
+/** The window's size and place, and whether it's maximised. */
+function placeOf(app: ElectronApplication) {
+  return app.evaluate(({ BrowserWindow }) => {
+    const [window] = BrowserWindow.getAllWindows();
+    return {
+      bounds: window?.getNormalBounds(),
+      maximised: window?.isMaximized(),
+    };
+  });
+}
+
+test('the window opens where it was, whether FilmFile was quit or its window closed (FF-255)', async () => {
+  remember(filmFile);
+  const moved = {
+    bounds: { x: 60, y: 70, width: 900, height: 600 },
+    maximised: false,
+  };
+  const first = await launchChoosing([]);
+  await first.firstWindow();
+  expect((await placeOf(first)).bounds).toMatchObject({
+    width: 1280,
+    height: 860,
+  });
+  await first.evaluate(({ BrowserWindow }, bounds) => {
+    BrowserWindow.getAllWindows()[0]?.setBounds(bounds);
+  }, moved.bounds);
+  await first.close();
+
+  const second = await launchChoosing([]);
+  await second.firstWindow();
+  expect(await placeOf(second)).toEqual(moved);
+  const smaller = { ...moved.bounds, width: 820 };
+  const closed = second.waitForEvent('close');
+  await second.evaluate(({ BrowserWindow }, bounds) => {
+    const [window] = BrowserWindow.getAllWindows();
+    window?.setBounds(bounds);
+    setTimeout(() => window?.close(), 0);
+  }, smaller);
+  await closed;
+
+  const third = await launchChoosing([]);
+  await third.firstWindow();
+  expect(await placeOf(third)).toEqual({ bounds: smaller, maximised: false });
+  await third.close();
+  expect(remembered()).toMatchObject({ folder: filmFile });
+});
+
 test('opening the app again while it’s open starts no second copy', async () => {
   const app = await launch({
     args: ownSettings,
@@ -346,7 +393,7 @@ test('File › Open FilmFile Folder… switches to another FilmFile folder, and 
   expect(app.windows()).toHaveLength(1);
   expect(readdirSync(other)).toEqual(['Library']);
   // Remembered once the folder open before has closed, after the window shows.
-  await expect.poll(remembered).toEqual({ folder: other });
+  await expect.poll(remembered).toMatchObject({ folder: other });
   await app.close();
 });
 

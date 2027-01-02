@@ -83,3 +83,43 @@ test('keeps the sync settings beside the rest, and drops only those it can’t r
     folder: '/Volumes/Photos/FilmFile',
   });
 });
+
+test('remembers the window’s place, and drops only that if it can’t be read', async () => {
+  const window = {
+    bounds: { x: -900, y: 40, width: 1100, height: 700 },
+    maximised: true,
+  };
+  await saveSettings(file, { folder: '/Volumes/Photos/FilmFile', window });
+  expect(await readSettings(file)).toEqual({
+    folder: '/Volumes/Photos/FilmFile',
+    window,
+  });
+
+  for (const nonsense of [
+    7,
+    { bounds: { x: 0 } },
+    { ...window, bounds: { ...window.bounds, width: 0 } },
+  ]) {
+    writeFileSync(
+      file,
+      JSON.stringify({ folder: '/Volumes/Photos/FilmFile', window: nonsense }),
+    );
+    expect(await readSettings(file)).toEqual({
+      folder: '/Volumes/Photos/FilmFile',
+    });
+  }
+});
+
+test('keeps every change made at once', async () => {
+  await Promise.all([
+    updateSettings(file, { folder: '/Volumes/Photos/FilmFile' }),
+    updateSettings(file, { downloadFolder: '/Volumes/Prints' }),
+    updateSettings(file, { exportFolder: '/Volumes/Web' }),
+  ]);
+
+  expect(await readSettings(file)).toEqual({
+    folder: '/Volumes/Photos/FilmFile',
+    downloadFolder: '/Volumes/Prints',
+    exportFolder: '/Volumes/Web',
+  });
+});

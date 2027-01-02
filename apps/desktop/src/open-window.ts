@@ -1,4 +1,5 @@
 import { BrowserWindow, shell } from 'electron';
+import type { WindowPlace } from './where-to-open.ts';
 
 /**
  * On a Mac, no title bar: the page runs to the top of the window, under the
@@ -18,12 +19,15 @@ const macTitleBar: Electron.BrowserWindowConstructorOptions =
  * A window on the service's web UI, locked down as a browser tab is: no
  * Node.js and no preload in the page, which only talks to the service's API
  * (D54). Links and new windows going anywhere else open in the default
- * browser instead.
+ * browser instead. It opens at `place`, or the first time at a size that
+ * suits most screens (FF-255).
  */
-export function openWindow(origin: string): BrowserWindow {
+export function openWindow(
+  origin: string,
+  place: WindowPlace | undefined,
+): BrowserWindow {
   const window = new BrowserWindow({
-    width: 1280,
-    height: 860,
+    ...(place?.bounds ?? { width: 1280, height: 860 }),
     title: 'FilmFile',
     ...macTitleBar,
     // The UI's own background, so the window doesn't flash white as it loads.
@@ -37,6 +41,9 @@ export function openWindow(origin: string): BrowserWindow {
     },
   });
   window.once('ready-to-show', () => {
+    if (place?.maximised === true) {
+      window.maximize();
+    }
     window.show();
   });
   window.webContents.setWindowOpenHandler(({ url }) => {

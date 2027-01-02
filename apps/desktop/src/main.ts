@@ -2,6 +2,7 @@ import {
   app,
   dialog,
   Menu,
+  screen,
   session,
   shell,
   type BrowserWindow,
@@ -22,6 +23,8 @@ import {
 import { bringForward, openSettings } from './open-settings.ts';
 import { openWindow } from './open-window.ts';
 import { startService, type Service } from './start-service.ts';
+import { watchPlace } from './watch-place.ts';
+import { whereToOpen, type WindowPlace } from './where-to-open.ts';
 
 // The desktop app (U82, D54): starts the service on the FilmFile folder and
 // opens a window on it. Nothing here awaits at the top level: Electron can't fire
@@ -47,6 +50,32 @@ function run(): void {
   const settingsFile = () =>
     path.join(app.getPath('userData'), 'settings.json');
 
+  // FILMFILE_FOLDER, when set, is for development and the journeys.
+  const givenFolder = process.env.FILMFILE_FOLDER ?? '';
+  /** Where the window is, or was when it last closed (FF-255). */
+  let place: WindowPlace | undefined;
+  let placeNow: (() => WindowPlace) | undefined;
+
+  let placeSaved: Promise<void> = Promise.resolve();
+
+  /** Remembers where the window is, or waits for that if it's closing already. Only the person's own FilmFile is kept on file. */
+  async function rememberPlace(): Promise<void> {
+    if (window !== undefined && !window.isDestroyed()) {
+      place = placeNow?.();
+      if (place !== undefined && givenFolder === '') {
+        placeSaved = updateSettings(settingsFile(), { window: place });
+      }
+    }
+    await placeSaved;
+  }
+
+  /** The screens' room for windows, the main one's first. */
+  function screens() {
+    const main = screen.getPrimaryDisplay();
+    const others = screen.getAllDisplays().filter(({ id }) => id !== main.id);
+    return [main, ...others].map(({ workArea }) => workArea);
+  }
+
   /** Starts the service on the FilmFile folder and opens a window on it, closing those of the folder open before. */
   async function open(next: string): Promise<void> {
     const started = await startService(next, (message, reply) => {
@@ -54,10 +83,15 @@ function run(): void {
         couldNot('answer the service'),
       );
     });
+    await rememberPlace().catch(couldNot('remember the window’s place'));
     const previous = { window, service };
     folder = next;
     service = started;
-    window = openWindow(started.origin);
+    window = openWindow(started.origin, whereToOpen(place, screens()));
+    placeNow = watchPlace(window);
+    window.on('close', () => {
+      rememberPlace().catch(couldNot('remember the window’s place'));
+    });
     previous.window?.close();
     await previous.service?.stop();
   }
@@ -188,7 +222,8 @@ function run(): void {
     }
     event.preventDefault();
     stopping = true;
-    void service.stop().finally(() => {
+    // Quitting this way closes the window without its "close".
+    void Promise.allSettled([rememberPlace(), service.stop()]).finally(() => {
       app.exit(0);
     });
   });
@@ -205,6 +240,7 @@ function run(): void {
       // Where downloads (a quick export) are saved is asked for each time (FF-166).
       const saved = await readSettings(settingsFile());
       exportFolder = saved.exportFolder;
+      place = givenFolder === '' ? saved.window : undefined;
       let downloadFolder = saved.downloadFolder;
       session.defaultSession.on('will-download', (_event, item) => {
         handleDownload(item, {
@@ -240,10 +276,8 @@ function run(): void {
           }),
         ),
       );
-      // FILMFILE_FOLDER, when set, is for development and the journeys.
-      const given = process.env.FILMFILE_FOLDER ?? '';
-      if (given !== '') {
-        await open(given);
+      if (givenFolder !== '') {
+        await open(givenFolder);
         return;
       }
       const remembered = (await readSettings(settingsFile())).folder;
