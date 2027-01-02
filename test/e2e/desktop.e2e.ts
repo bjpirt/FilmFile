@@ -3,6 +3,7 @@ import {
   expect,
   test,
   type ElectronApplication,
+  type Locator,
 } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import {
@@ -187,6 +188,47 @@ test('the desktop app opens FilmFile in its own window, and stops the service wh
   expect((await fetch(`${service}/api/health`)).ok).toBe(true);
   await app.close();
   await expect(fetch(`${service}/api/health`)).rejects.toThrow();
+});
+
+test('on a Mac, the page runs to the top of the window, clear of its buttons (FF-248)', async () => {
+  test.skip(
+    process.platform !== 'darwin',
+    'Only the Mac app has no title bar.',
+  );
+  remember(filmFile);
+  const app = await launchChoosing([]);
+  const window = await app.firstWindow();
+  const heading = window.getByRole('heading', { level: 1, name: 'Rolls' });
+  await expect(heading).toBeVisible();
+
+  // The line along the top that the window's buttons are on, and where they end.
+  const area = (edge: string) =>
+    window
+      .evaluate(`navigator.windowControlsOverlay.getTitlebarAreaRect().${edge}`)
+      .then(Number);
+  const strip = { left: await area('x'), height: await area('height') };
+  expect(strip.left).toBeGreaterThan(0);
+  expect(strip.height).toBeGreaterThan(0);
+  const clearOfButtons = async (what: Locator) => {
+    const box = await what.boundingBox();
+    expect(box).not.toBeNull();
+    return box !== null && (box.x >= strip.left || box.y >= strip.height);
+  };
+
+  const hide = window.getByRole('button', { name: 'Hide the sidebar' });
+  expect(await clearOfButtons(hide)).toBe(true);
+  // On the buttons' own line, with the sections under it.
+  expect((await hide.boundingBox())?.y).toBeLessThan(strip.height / 2);
+  const sections = await window
+    .getByRole('navigation', { name: 'Main' })
+    .boundingBox();
+  expect(sections?.y).toBeGreaterThanOrEqual(strip.height);
+
+  await hide.click();
+  const show = window.getByRole('button', { name: 'Show the sidebar' });
+  expect(await clearOfButtons(show)).toBe(true);
+  expect(await clearOfButtons(heading)).toBe(true);
+  await app.close();
 });
 
 test('opening the app again while it’s open starts no second copy', async () => {

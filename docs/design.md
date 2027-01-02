@@ -451,7 +451,7 @@ test/
 - Exporting several frames in the desktop app writes JPEGs straight into a folder the person chooses (D100): the service asks its parent app for it over the utility process's message channel, which the page can't reach, and writes only there, for that export, never replacing a file that's there. In a browser, or started on its own, it has no parent to ask and exports are downloaded as a zip.
 - Editor integration, including launching an editor and reconciling its exports, is planned; see section 9.
 - The UI only displays generated JPEG/WebP previews, since browsers can't show TIFF or raw.
-- The desktop app's window is locked down (context isolation, sandbox, no Node.js in the page, no preload), sends links elsewhere to the default browser, and refuses permission requests. The FilmFile folder is chosen in the app's own dialogs and kept in its per-computer settings (D52); Settings shows where it is through a read-only `folder` field of `GET /api/settings`, the one absolute path the API returns (D64).
+- The desktop app's window is locked down (context isolation, sandbox, no Node.js in the page, no preload), has no title bar on a Mac (the page's stylesheet keeps clear of the window's buttons), sends links elsewhere to the default browser, and refuses permission requests. The FilmFile folder is chosen in the app's own dialogs and kept in its per-computer settings (D52); Settings shows where it is through a read-only `folder` field of `GET /api/settings`, the one absolute path the API returns (D64).
 - There is **no CLI** for now. If one is added, it's an API client, not a second writer.
 
 ---

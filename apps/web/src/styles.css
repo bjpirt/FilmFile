@@ -25,6 +25,14 @@
   --space-5: 1.5rem;
   --space-6: 2rem;
 
+  /*
+   * The line along the top of the Mac app's window with its close, minimise
+   * and zoom buttons (FF-248), and how far in the free part of it starts:
+   * nothing in a browser, nor in full screen, where the buttons go.
+   */
+  --window-strip: env(titlebar-area-height, 0px);
+  --window-buttons: env(titlebar-area-x, 0px);
+
   /* Round the page. */
   --page-padding: var(--space-6);
 
@@ -41,6 +49,13 @@
   font-family: var(--font-text);
   font-size: 15px;
   line-height: 1.45;
+}
+
+@media (display-mode: fullscreen) {
+  :root {
+    --window-strip: 0px;
+    --window-buttons: 0px;
+  }
 }
 
 @media (width < 40rem) {
@@ -117,6 +132,28 @@ select {
 }
 
 /* Page frame */
+
+/* The window is dragged by its top line, except by what's there to be used. */
+.window-strip {
+  app-region: drag;
+  height: var(--window-strip);
+  left: 0;
+  pointer-events: none;
+  position: fixed;
+  right: 0;
+  top: 0;
+}
+
+a,
+button,
+input,
+select,
+textarea,
+label,
+[role='dialog'],
+[role='alertdialog'] {
+  app-region: no-drag;
+}
 
 /* The sidebar at the window's left edge (D127), and the page in the rest. The page scrolls; the sidebar stays, its sections scrolling when they're too long. */
 .app {
@@ -320,16 +357,29 @@ select {
   position: relative;
 }
 
+/* How much further in the page's first line starts to be clear of the Mac window's buttons. */
+.sidebar-hidden {
+  --clear-of-buttons: max(
+    0px,
+    var(--window-buttons) - var(--page-padding) + 0.7rem
+  );
+}
+
 /* With the sidebar hidden, the button that shows it is beside the page's heading. */
 .sidebar-hidden > .sidebar-button {
-  left: calc(var(--page-padding) - 0.7rem);
+  left: calc(var(--page-padding) - 0.7rem + var(--clear-of-buttons));
   position: absolute;
   top: calc(var(--page-padding) - 0.1rem);
 }
 
 .sidebar-hidden > section > :first-child,
 .sidebar-hidden > p {
-  padding-left: 2.75rem;
+  padding-left: calc(2.75rem + var(--clear-of-buttons));
+}
+
+/* Setting up, before there's a sidebar, is under the window's buttons. */
+#root > .page {
+  padding-top: calc(var(--page-padding) + var(--window-strip));
 }
 
 /* Forms and text keep a width that's easy to read, however wide the window. */
